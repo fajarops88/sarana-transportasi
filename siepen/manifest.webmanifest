@@ -1,7 +1,7 @@
 {
-  "name": "ETLE Dishub — Penindakan Pelanggaran Kota Balikpapan",
-  "short_name": "ETLE Dishub",
-  "description": "Pencatatan dan penerbitan surat penindakan pelanggaran kendaraan, Bidang Sarana Transportasi Dinas Perhubungan Kota Balikpapan.",
+  "name": "SIEPEN — Pengawasan dan Pengendalian Kota Balikpapan",
+  "short_name": "SIEPEN",
+  "description": "Sistem Informasi Elektronik Pengawasan dan Pengendalian: pencatatan dan penerbitan berita acara penindakan pelanggaran kendaraan, Bidang Sarana Transportasi Dinas Perhubungan Kota Balikpapan.",
   "id": "./",
   "start_url": "./#/beranda",
   "scope": "./",

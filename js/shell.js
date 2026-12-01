@@ -1,6 +1,6 @@
 /**
  * shell.js — kerangka panel admin (sidebar navy + topbar), router hash, penjaga peran,
- * pengalih modul (Konten / SIMAU / ETLE), menu akun (versi app vs server), dan halaman bersama:
+ * pengalih modul (Konten / SIMAU / SIEPEN), menu akun (versi app vs server), dan halaman bersama:
  * Kelola Akun (whitelist), Data Pengaduan, Sistem & Keamanan, Migrasi Data.
  */
 (function () {
@@ -9,7 +9,7 @@
   var MODUL = {
     konten: { l: 'Konten', h: 'konten/', peran: ['Superadmin', 'Admin Konten'] },
     simau: { l: 'SIMAU', h: 'simau/', peran: ['Superadmin', 'Admin Angkutan', 'Petugas Angkutan'] },
-    etle: { l: 'ETLE', h: 'etle/', peran: ['Superadmin', 'Admin ETLE', 'Petugas Lapangan'] }
+    siepen: { l: 'SIEPEN', h: 'siepen/', peran: ['Superadmin', 'Admin SIEPEN', 'Petugas Lapangan'] }
   };
   var S = { cfg: null, el: null, cleanup: null, rute: '', gen: 0 };
   /** hidup() → fungsi yang bernilai true selama halaman yang sama masih tampil (penjaga callback async). */

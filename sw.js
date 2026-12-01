@@ -1,12 +1,12 @@
 /**
  * sw.js — Service Worker website publik (cakupan akar). Dibuat 1.3.0 agar website bisa dipasang di HP.
- * Halaman /simau/, /etle/, /konten/ dilewati: masing-masing punya service worker sendiri.
+ * Halaman /simau/, /siepen/, /konten/ dilewati: masing-masing punya service worker sendiri.
  * - Aset statis (?v=versi): cache-first → buka instan, termasuk saat sinyal lemah.
  * - config.js & halaman: network-first (perubahan URL backend langsung terpakai), cadangan dari cache.
  * - Panggilan API Apps Script, login Google, QR: TIDAK pernah di-cache.
  * Naikkan VERSI bersamaan dengan js/versi.js agar cache lama dibuang.
  */
-const VERSI = '1.3.5';
+const VERSI = '1.4.0';
 const CACHE = 'web-' + VERSI;
 const FONT = 'sarpras-font';
 const ASET = [
@@ -46,7 +46,7 @@ self.addEventListener('fetch', (e) => {
     return;
   }
   if (url.origin !== self.location.origin) return;
-  if (/\/(simau|etle|konten)\//.test(url.pathname)) return;   // aplikasi lain: ditangani service worker masing-masing
+  if (/\/(simau|siepen|konten)\//.test(url.pathname)) return;   // aplikasi lain: ditangani service worker masing-masing
 
   if (req.mode === 'navigate') { e.respondWith(jaringanDulu(req, './index.html')); return; }
   if (/\/js\/config\.js$/.test(url.pathname)) { e.respondWith(jaringanDulu(req)); return; }

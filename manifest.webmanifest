@@ -1,7 +1,7 @@
 {
   "name": "Layanan Sarana Transportasi — Dishub Kota Balikpapan",
   "short_name": "Dishub BPN",
-  "description": "Pengaduan masyarakat, cek status kendaraan angkutan umum dan surat penindakan, serta informasi sarana transportasi Kota Balikpapan.",
+  "description": "Pengaduan masyarakat, cek status kendaraan angkutan umum dan berita acara penindakan, serta informasi sarana transportasi Kota Balikpapan.",
   "id": "./",
   "start_url": "./#/",
   "scope": "./",

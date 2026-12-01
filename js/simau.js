@@ -2,8 +2,9 @@
  * simau.js — Modul B: SIMAU (Superadmin, Admin Angkutan, Petugas Angkutan).
  * Data induk (trayek, perusahaan, kendaraan), cek kelengkapan 15 item (1 checklist bernomor tetap per kendaraan
  * + riwayat setiap pemeriksaan), kartu pengawasan (syarat terbit
- * terintegrasi ETLE), riwayat, sanksi 5 tingkat, izin insidentil, fasilitas halte + peta, pengaduan,
- * 7 laporan siap cetak, kelola akun Petugas Angkutan.
+ * terintegrasi SIEPEN), riwayat, sanksi 5 tingkat, izin insidentil, fasilitas halte + peta, pengaduan,
+ * perpanjangan Kartu Pengawasan (1.4.0), laporan siap cetak (Perpanjangan KP harian/mingguan/bulanan + 6 lainnya),
+ * kelola akun Petugas Angkutan.
  * Kecepatan: daftar kendaraan + data induk dibaca sekali (swr), menu lain dipanaskan lewat batch saat senggang.
  */
 (function () {
@@ -70,25 +71,25 @@
   function dashboard(el) {
     var hidup = Shell.hidup();
     setTimeout(function () { App.Pasang.kartu($('#pasangK'), { kunci: 'simau', hpSaja: true, teks: 'Buka SIMAU langsung dari layar utama HP saat pemeriksaan di lapangan.' }); }, 0);
-    el.innerHTML = Shell.judul(el, { eyebrow: 'Ringkasan', h: 'Dashboard Pengawasan', p: 'Kondisi angkutan kota hari ini. Status aktif dihitung dari masa berlaku; blokir dari sanksi SIMAU atau kasus ETLE terbuka.', aksi: '<a class="btn btn-primary" href="#/kendaraan?baru=1">' + ikon('add') + 'Tambah Kendaraan</a><a class="btn btn-amber" href="#/cek">' + ikon('fact_check') + 'Cek Kelengkapan</a>' }) +
+    el.innerHTML = Shell.judul(el, { eyebrow: 'Ringkasan', h: 'Dashboard Pengawasan', p: 'Kondisi angkutan kota hari ini. Status aktif dihitung dari masa berlaku; blokir dari sanksi SIMAU atau kasus SIEPEN terbuka.', aksi: '<a class="btn btn-primary" href="#/kendaraan?baru=1">' + ikon('add') + 'Tambah Kendaraan</a><a class="btn btn-amber" href="#/cek">' + ikon('fact_check') + 'Cek Kelengkapan</a>' }) +
       '<div id="pasangK"></div><div class="grid g4" id="kpi">' + UI.sk.kartu(4) + '</div>' +
       '<div class="grid g2" style="margin-top:16px"><div class="card"><div class="card-h"><h3>' + ikon('event') + 'Masa berlaku kartu</h3></div><div class="card-b" id="ch"></div></div>' +
       '<div class="card"><div class="card-h"><h3>' + ikon('timer') + 'Segera habis (≤ 30 hari)</h3><a href="#/kendaraan?status=HABIS30" class="btn btn-ghost btn-sm">Semua' + ikon('arrow_forward') + '</a></div><div id="habis">' + UI.sk.baris(5) + '</div></div></div>' +
       '<div class="grid g2" style="margin-top:16px"><div class="card"><div class="card-h"><h3>' + ikon('forum') + 'Pengaduan terbuka <span class="badge b-amber" id="nAdu"></span></h3><a href="#/pengaduan" class="btn btn-ghost btn-sm">Kelola' + ikon('arrow_forward') + '</a></div><div id="adu">' + UI.sk.baris(5) + '</div></div>' +
-      '<div class="card"><div class="card-h"><h3>' + ikon('lock') + 'Diblokir kasus ETLE</h3><span class="small muted">kartu tidak dapat diterbitkan</span></div><div id="etle">' + UI.sk.baris(4) + '</div></div></div>';
+      '<div class="card"><div class="card-h"><h3>' + ikon('lock') + 'Diblokir kasus SIEPEN</h3><span class="small muted">kartu tidak dapat diterbitkan</span></div><div id="siepen">' + UI.sk.baris(4) + '</div></div></div>';
     App.swr('simau.dashboard', {}, { maxAge: 30000, onData: function (d) {
       if (!hidup()) return;
       var k = d.kpi;
       $('#kpi').innerHTML = stat('Kendaraan terdaftar', k.total, 'directions_bus', fmt.angka(k.aktif) + ' aktif · ' + fmt.angka(k.tidakAktif) + ' tidak aktif') +
         stat('Kartu aktif', k.aktif, 'verified', k.total ? Math.round(k.aktif / k.total * 100) + '% dari armada' : '', 'var(--ok)') +
-        stat('Diblokir', k.diblokir, 'lock', 'sanksi pemblokir atau kasus ETLE', 'var(--bad)') + stat('Wajib peremajaan', k.peremajaan, 'autorenew', 'usia lebih dari ' + (B ? B.usiaPeremajaan : 15) + ' tahun', 'var(--amber)');
+        stat('Diblokir', k.diblokir, 'lock', 'sanksi pemblokir atau kasus SIEPEN', 'var(--bad)') + stat('Wajib peremajaan', k.peremajaan, 'autorenew', 'usia lebih dari ' + (B ? B.usiaPeremajaan : 15) + ' tahun', 'var(--amber)');
       var b = d.bucket;
       UI.Chart.batang($('#ch'), { label: ['Lewat', '≤ 30 hr', '31–60', '61–90', '> 90 hr', 'Kosong'], seri: [{ nama: 'Kendaraan', data: [b.lewat, b.d30, b.d60, b.d90, b.lebih, b.kosong] }], tinggi: 200 });
       var baris = function (x, kanan) { return '<a class="row" href="#/kendaraan?q=' + encodeURIComponent(x.nopol) + '" style="padding:10px 18px;border-bottom:1px solid var(--line);color:inherit;text-decoration:none">' + App.plat(x.nopol, true) + '<div class="grow small"><b>' + esc(x.trayek || '-') + '</b><div class="muted tiny">' + esc(x.pemilik || '') + '</div></div>' + kanan + '</a>'; };
       $('#habis').innerHTML = d.segeraHabis.length ? d.segeraHabis.map(function (x) { return baris(x, '<div style="text-align:right"><span class="small">' + fmt.tgl(x.masaBerlaku) + '</span><div>' + sisa(x) + '</div></div>'); }).join('') : '<div class="kosong small">' + ikon('task_alt') + '<div>Tidak ada kartu yang habis dalam 30 hari.</div></div>';
       $('#nAdu').textContent = d.aduanTerbuka || '';
       $('#adu').innerHTML = d.aduanBaru.length ? d.aduanBaru.map(function (a) { return '<a class="row" href="#/pengaduan" style="padding:10px 18px;border-bottom:1px solid var(--line);color:inherit;text-decoration:none">' + (a.nopol ? App.plat(a.nopol, true) : '<span class="mono small">' + esc(a.kode) + '</span>') + '<div class="grow small">' + esc(a.deskripsi.slice(0, 90)) + '<div class="tiny muted">' + esc(a.jenis || '') + ' · ' + fmt.relatif(a.tanggal) + '</div></div>' + App.badge(a.status) + '</a>'; }).join('') : '<div class="kosong small">' + ikon('inbox') + '<div>Tidak ada pengaduan terbuka.</div></div>';
-      $('#etle').innerHTML = d.etleBlokir.length ? d.etleBlokir.map(function (x) { return baris(x, '<div class="tiny mono" style="text-align:right">' + x.blokirEtle.map(esc).join('<br>') + '</div>'); }).join('') : '<div class="kosong small">' + ikon('verified_user') + '<div>Tidak ada kendaraan yang tertahan kasus ETLE.</div></div>';
+      $('#siepen').innerHTML = d.siepenBlokir.length ? d.siepenBlokir.map(function (x) { return baris(x, '<div class="tiny mono" style="text-align:right">' + x.blokirSiepen.map(esc).join('<br>') + '</div>'); }).join('') : '<div class="kosong small">' + ikon('verified_user') + '<div>Tidak ada kendaraan yang tertahan kasus SIEPEN.</div></div>';
     } }).catch(function (e) { $('#kpi').innerHTML = '<div style="grid-column:1/-1">' + galat(e) + '</div>'; });
   }
 
@@ -160,7 +161,7 @@
 
   function kendaraan(el, args, q) {
     var hidup = Shell.hidup();
-    el.innerHTML = Shell.judul(el, { eyebrow: 'Data induk', h: 'Data Kendaraan', p: 'Klik baris untuk detail dan tindakan: cek kelengkapan, kartu, riwayat, sanksi, izin insidentil.', aksi: '<button class="btn btn-outline" id="ekspor">' + ikon('download') + 'Ekspor Excel</button><button class="btn btn-primary" id="tambah">' + ikon('add') + 'Tambah Kendaraan</button>' }) +
+    el.innerHTML = Shell.judul(el, { eyebrow: 'Data induk', h: 'Data Kendaraan', p: 'Klik baris untuk detail dan tindakan: cek kelengkapan, perpanjangan KP, kartu, riwayat, sanksi, izin insidentil.', aksi: '<button class="btn btn-outline" id="ekspor">' + ikon('download') + 'Ekspor Excel</button><button class="btn btn-primary" id="tambah">' + ikon('add') + 'Tambah Kendaraan</button>' }) +
       '<div class="card" id="t">' + UI.sk.baris(10) + '</div>';
     var tbl = null;
     function gambar() {
@@ -196,11 +197,11 @@
       var lc = UI.Laci.buka({
         judul: k.nopol,
         isi: '<div class="stack"><div class="row wrap-row">' + App.plat(k.nopol, true).replace('plate', 'plate xl') + statusK(k) + '</div>' +
-          (k.blokir ? '<div class="note crit">' + ikon('lock') + '<div><b>Diblokir.</b> ' + (k.blokirSanksi ? k.blokirSanksi + ' sanksi pemblokir aktif. ' : '') + (k.blokirEtle.length ? 'Kasus ETLE terbuka: ' + k.blokirEtle.map(esc).join(', ') + '.' : '') + '</div></div>' : '') +
+          (k.blokir ? '<div class="note crit">' + ikon('lock') + '<div><b>Diblokir.</b> ' + (k.blokirSanksi ? k.blokirSanksi + ' sanksi pemblokir aktif. ' : '') + (k.blokirSiepen.length ? 'Kasus SIEPEN terbuka: ' + k.blokirSiepen.map(esc).join(', ') + '.' : '') + '</div></div>' : '') +
           '<div class="dl"><div><dt>Trayek</dt><dd>' + esc((k.kodeTrayek ? k.kodeTrayek + ' — ' : '') + k.trayek) + '</dd></div><div><dt>Perusahaan</dt><dd>' + esc(k.perusahaan || '-') + '</dd></div>' +
           '<div><dt>Pemilik</dt><dd>' + esc(k.pemilik || '-') + '<div class="small muted">' + esc(k.alamat || '') + '</div></dd></div><div><dt>Tahun / usia</dt><dd>' + esc(k.tahun || '-') + (k.usia !== null ? ' (' + k.usia + ' tahun)' : '') + '</dd></div>' +
           '<div><dt>Masa berlaku</dt><dd>' + fmt.tglP(k.masaBerlaku) + '<div>' + sisa(k) + '</div></dd></div><div><dt>Kelengkapan terakhir</dt><dd>' + persen(k.kelengkapan) + (k.tglCek ? '<div class="tiny muted">' + fmt.tglJam(k.tglCek) + '</div>' : '') + (k.idCek ? '<div class="tiny muted"><span class="mono">' + esc(k.idCek) + '</span> · ' + k.jumlahCek + '× diperiksa</div>' : '') + '</dd></div></div>' +
-          '<div class="grid g2" style="gap:8px">' + [['#/cek?id=' + k.id, 'fact_check', 'Cek kelengkapan'], ['#/kartu?id=' + k.id, 'badge', 'Kartu pengawasan'], ['#/riwayat?id=' + k.id, 'history', 'Riwayat'], ['#/sanksi?id=' + k.id, 'gavel', 'Catat sanksi'], ['#/insidentil?id=' + k.id, 'event_available', 'Izin insidentil']].map(function (x) {
+          '<div class="grid g2" style="gap:8px">' + [['#/cek?id=' + k.id, 'fact_check', 'Cek kelengkapan'], ['#/perpanjangan?id=' + k.id, 'autorenew', 'Perpanjang KP'], ['#/kartu?id=' + k.id, 'badge', 'Kartu pengawasan'], ['#/riwayat?id=' + k.id, 'history', 'Riwayat'], ['#/sanksi?id=' + k.id, 'gavel', 'Catat sanksi'], ['#/insidentil?id=' + k.id, 'event_available', 'Izin insidentil']].map(function (x) {
             return '<a class="btn btn-outline" href="' + x[0] + '" data-tutup-laci>' + ikon(x[1]) + x[2] + '</a>';
           }).join('') + '</div><div class="tiny muted">ID ' + esc(k.id) + ' · diinput ' + fmt.tglJam(k.input) + '</div></div>',
         kaki: '<button class="btn btn-ghost" id="hapusK" style="color:var(--bad);margin-right:auto">' + ikon('delete') + 'Hapus</button><button class="btn btn-primary" id="ubahK">' + ikon('edit') + 'Ubah data</button>'
@@ -361,6 +362,118 @@
     muatDaftar();
   }
 
+  // ================================================================== PERPANJANGAN KARTU PENGAWASAN (1.4.0)
+  // Urutan kerja: cek kelengkapan → perpanjang (catat tanggal layanan + Mati Uji) → cetak kartu.
+  function tglUTC(t) { var p = String(t).split('-').map(Number); return Date.UTC(p[0], p[1] - 1, p[2]); }
+  function isoUTC(ms) { var d = new Date(ms); return d.getUTCFullYear() + '-' + ('0' + (d.getUTCMonth() + 1)).slice(-2) + '-' + ('0' + d.getUTCDate()).slice(-2); }
+  function selisihHari(a, b) { return Math.round((tglUTC(b) - tglUTC(a)) / 864e5); }
+  /** Batas wajar Mati Uji = tanggal layanan + 6 bulan + 7 hari (sama dengan server). */
+  function batasKp(t) {
+    var p = String(t).split('-').map(Number), akhir = new Date(Date.UTC(p[0], p[1] - 1 + 7, 0)).getUTCDate();
+    return isoUTC(Date.UTC(p[0], p[1] - 1 + 6, Math.min(p[2], akhir)) + 7 * 864e5);
+  }
+  function syaratPpj(k) {
+    var amb = B ? B.ambang : 50, ada = k.kelengkapan !== null && k.kelengkapan !== undefined;
+    return [
+      { lolos: !k.blokirSanksi, judul: 'Tidak ada sanksi pemblokir', alasan: k.blokirSanksi ? k.blokirSanksi + ' sanksi pemblokir aktif (lihat menu Sanksi).' : 'Tidak ada sanksi penghentian/pencabutan yang aktif.' },
+      { lolos: ada && k.kelengkapan >= amb, judul: 'Kelengkapan ≥ ' + amb + '%', cek: true, alasan: ada ? 'Pemeriksaan terakhir ' + fmt.tgl(k.tglCek) + ': ' + k.kelengkapan + '%.' : 'Belum pernah dicek (dianggap 0%). Lakukan cek kelengkapan dulu.' },
+      { lolos: !(k.blokirSiepen || []).length, judul: 'Tidak ada kasus SIEPEN terbuka', alasan: (k.blokirSiepen || []).length ? 'Berita acara ' + k.blokirSiepen.join(', ') + ' masih berstatus Terbit/Tindak Lanjut.' : 'Tidak ada berita acara penindakan yang terbuka.' }
+    ];
+  }
+  function perpanjangan(el, args, q) {
+    var adm = ADM.indexOf(me.role) > -1, hidup = Shell.hidup(), tbl = null;
+    el.innerHTML = Shell.judul(el, { eyebrow: 'Pemeriksaan', h: 'Perpanjangan Kartu Pengawasan', p: 'Catat kendaraan yang memperpanjang Kartu Pengawasan. <b>Mati Uji</b> diketik dari kartu/buku uji berkala dan menjadi masa berlaku kendaraan. Ditolak bila ada sanksi pemblokir, kasus SIEPEN terbuka, atau kelengkapan terakhir di bawah 50%. Catatan ini menjadi isi Laporan Perpanjangan KP Trayek.', aksi: '<a class="btn btn-outline" href="#/laporan?j=harian">' + ikon('print') + 'Laporan Perpanjangan</a>' }) +
+      '<div class="card card-b" id="pil"></div><div id="isiP" style="margin-top:16px"></div>' +
+      '<div class="card" style="margin-top:20px"><div class="card-h"><h3>' + ikon('autorenew') + 'Catatan perpanjangan</h3><span class="tiny muted">' + (adm ? 'tombol hapus untuk catatan yang salah' : 'catatan yang salah dihapus oleh Admin Angkutan / Superadmin') + '</span></div><div id="tP">' + UI.sk.baris(5) + '</div></div>';
+    function formP(k) {
+      history.replaceState(null, '', '#/perpanjangan?id=' + k.id);
+      var sy = syaratPpj(k), lolos = sy.every(function (x) { return x.lolos; }), hari = fmt.hariIni();
+      $('#isiP').innerHTML = '<div class="grid" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start" id="gridP">' +
+        '<div class="card"><div class="card-h"><h3>' + ikon('directions_bus') + 'Kendaraan</h3><div>' + statusK(k) + '</div></div><div class="card-b stack">' +
+        '<div class="dl"><div><dt>Nomor polisi</dt><dd>' + App.plat(k.nopol, true) + '</dd></div><div><dt>Trayek</dt><dd>' + esc((k.kodeTrayek ? k.kodeTrayek + ' — ' : '') + (k.trayek || '-')) + '</dd></div>' +
+        '<div><dt>Pemilik</dt><dd>' + esc(k.pemilik || '-') + '</dd></div><div><dt>Perusahaan</dt><dd>' + esc(k.perusahaan || '-') + '</dd></div>' +
+        '<div><dt>Masa berlaku sekarang</dt><dd><b>' + (k.masaBerlaku ? fmt.tglP(k.masaBerlaku) : '—') + '</b><div>' + sisa(k) + '</div></dd></div></div>' +
+        sy.map(function (x) { return '<div class="note ' + (x.lolos ? 'ok' : 'bad') + '">' + ikon(x.lolos ? 'check_circle' : 'cancel') + '<div><b>' + esc(x.judul) + '</b><div class="small">' + esc(x.alasan) + '</div>' + (x.cek && !x.lolos ? '<a class="btn btn-outline btn-sm" style="margin-top:6px" href="#/cek?id=' + k.id + '">' + ikon('fact_check') + 'Cek kelengkapan</a>' : '') + '</div></div>'; }).join('') +
+        '</div></div>' +
+        '<form class="card" id="fP" novalidate><div class="card-h"><h3>' + ikon('autorenew') + 'Data perpanjangan</h3></div><div class="card-b stack">' +
+        UI.Form.bangun([
+          { k: 'tanggal', l: 'Tanggal layanan', t: 'date', wajib: true, awal: hari, max: hari, full: true, hint: 'Boleh tanggal lampau bila layanan kemarin baru dicatat hari ini.' },
+          { k: 'masaBaru', l: 'Mati Uji / masa berlaku KP baru', t: 'date', wajib: true, full: true, hint: 'Ketik dari kartu/buku uji berkala kendaraan.' }
+        ], {}) +
+        '<div id="infoP" class="small"></div>' +
+        (lolos ? '' : '<div class="note bad">' + ikon('block') + '<div class="small">Perpanjangan ditolak sampai semua syarat di samping terpenuhi.</div></div>') +
+        '<button class="btn btn-primary btn-block" id="simpanP"' + (lolos ? '' : ' disabled') + '>' + ikon('save') + 'Simpan perpanjangan</button>' +
+        '<a class="btn btn-amber btn-block hide" id="keKartuP" href="#/kartu?id=' + k.id + '">' + ikon('badge') + 'Lanjut ke Kartu Pengawasan</a>' +
+        '</div></form></div>';
+      if (window.innerWidth < 1100) $('#gridP').style.gridTemplateColumns = 'minmax(0,1fr)';
+      var f = $('#fP');
+      function info() {
+        var t = f.tanggal.value, m = f.masaBaru.value, out = [];
+        if (k.masaBerlaku) out.push('Masa berlaku lama: <b>' + fmt.tglP(k.masaBerlaku) + '</b>');
+        if (t && m) {
+          var sel = selisihHari(t, m), batas = batasKp(t);
+          out.push('<b>' + (sel >= 0 ? '+' : '') + sel + ' hari</b> dari tanggal layanan');
+          if (t > hari) out.push('<span style="color:var(--bad-tx)">tanggal layanan tidak boleh melewati hari ini</span>');
+          if (m <= t) out.push('<span style="color:var(--bad-tx)">Mati Uji harus setelah tanggal layanan</span>');
+          else if (k.masaBerlaku && m <= k.masaBerlaku) out.push('<span style="color:var(--bad-tx)">harus lebih besar dari masa berlaku lama</span>');
+          else if (m > batas) out.push('<span style="color:var(--warn-tx,#B45309)">' + ikon('warning') + ' lebih dari 6 bulan (batas wajar ' + fmt.tglP(batas) + ') — periksa lagi tanggal uji berkala</span>');
+        }
+        $('#infoP').innerHTML = out.join(' · ');
+      }
+      f.tanggal.oninput = f.masaBaru.oninput = info; info();
+      f.onsubmit = function (e) {
+        e.preventDefault();
+        if (!UI.Form.wajib(f)) return;
+        var d = UI.Form.data(f);
+        var kirim = function (yakin) {
+          return UI.Form.muat($('#simpanP'), App.api('simau.ppj.simpan', { id: k.id, tanggal: d.tanggal, masaBaru: d.masaBaru, yakin: yakin === true })).then(function () {
+            if (!hidup()) return;
+            App.toast('Perpanjangan ' + k.nopol + ' tersimpan.', 'ok');
+            f.tanggal.disabled = f.masaBaru.disabled = true;
+            $('#simpanP').classList.add('hide'); $('#keKartuP').classList.remove('hide');
+            $('#infoP').innerHTML = '<div class="note ok">' + ikon('task_alt') + '<div class="small">Tersimpan: tanggal layanan <b>' + fmt.tglP(d.tanggal) + '</b>, masa berlaku KP sekarang <b>' + fmt.tglP(d.masaBaru) + '</b>. Lanjutkan cetak kartu, atau pilih kendaraan lain di atas.</div></div>';
+            bump(); muatDaftar(true);
+          }, function (er) {
+            if (er.kode === 'KONFIRMASI') {
+              return UI.Modal.konfirm(esc(er.message), { judul: 'Periksa tanggal Mati Uji', ok: 'Ya, tanggal sudah benar' }).then(function (ok) { if (ok) return kirim(true); });
+            }
+            App.toast(er.message, 'bad');
+          });
+        };
+        kirim(false);
+      };
+    }
+    function hapus(r) {
+      UI.Modal.konfirm('Hapus catatan perpanjangan <b>' + esc(r.nopol) + '</b> (tanggal layanan ' + fmt.tglP(r.tanggal) + ')?<div class="small" style="margin-top:8px">Masa berlaku kendaraan dikembalikan ke <b>' + (r.masaLama ? fmt.tglP(r.masaLama) : '—') + '</b> hanya bila masih ' + fmt.tglP(r.masaBaru) + '. Laporan yang mencakup tanggal itu ikut berubah.</div>', { judul: 'Hapus catatan perpanjangan', ok: 'Hapus', bahaya: true }).then(function (ok) {
+        if (!ok) return;
+        App.api('simau.ppj.hapus', { id: r.id }).then(function (x) {
+          App.toast(x.dikembalikan ? 'Catatan dihapus. Masa berlaku ' + r.nopol + ' dikembalikan ke ' + fmt.tglP(r.masaLama) + '.' : 'Catatan dihapus. Masa berlaku ' + r.nopol + ' TIDAK diubah karena sudah berbeda dari catatan ini; periksa lewat Ubah data bila perlu.', x.dikembalikan ? 'ok' : 'warn');
+          muatDaftar(true); bump();
+        }, function (e) { App.toast(e.message, 'bad'); });
+      });
+    }
+    function muatDaftar(fresh) {
+      return App.swr('simau.ppj.list', {}, { maxAge: 30000, fresh: fresh, onData: function (d) {
+        if (!hidup()) return;
+        if (!tbl) tbl = UI.Tabel($('#tP'), { cari: 'Cari nopol, pemilik, perusahaan, trayek…', perHal: 15, data: d,
+          kolom: [
+            { k: 'tanggal', l: 'Tanggal layanan', f: function (r) { return fmt.tgl(r.tanggal); } },
+            { k: 'nopol', l: 'Nopol', f: function (r) { return App.plat(r.nopol, true); }, nilaiUrut: function (r) { return nn(r.nopol); } },
+            { k: 'trayek', l: 'Trayek', f: function (r) { return (r.kodeTrayek ? '<b class="mono">' + esc(r.kodeTrayek) + '</b> ' : '') + '<span class="small">' + esc(r.trayek) + '</span>'; } },
+            { k: 'pemilik', l: 'Pemilik / perusahaan', f: function (r) { return esc(r.pemilik || '-') + '<div class="tiny muted">' + esc(r.perusahaan || '') + '</div>'; }, cariNilai: function (r) { return r.pemilik + ' ' + r.perusahaan; } },
+            { k: 'masaBaru', l: 'Masa berlaku KP', f: function (r) { return '<span class="tiny muted">' + (r.masaLama ? fmt.tgl(r.masaLama) : '—') + ' →</span> <b>' + fmt.tgl(r.masaBaru) + '</b>'; } },
+            { k: 'petugas', l: 'Petugas', f: function (r) { return '<span class="tiny">' + esc(r.petugas) + '</span>'; } }
+          ].concat(adm ? [{ l: '', cls: 'aksi', sort: false, f: function () { return '<button class="btn btn-ghost btn-icon btn-sm" data-aksi="hapus" title="Hapus catatan" style="color:var(--bad)">' + ikon('delete') + '</button>'; } }] : []),
+          onAksi: function (a, r) { if (a === 'hapus') hapus(r); },
+          kosong: { ikon: 'autorenew', judul: 'Belum ada perpanjangan tercatat', teks: 'Pilih kendaraan di atas, lalu isi tanggal layanan dan Mati Uji.' } });
+        else tbl.setData(d);
+      } }).catch(function (e) { if (hidup()) $('#tP').innerHTML = galat(e); });
+    }
+    // Syarat di layar memakai data kendaraan terakhir; server memeriksa ulang saat Simpan (data segar di bawah lock).
+    siap(function () { pemilih($('#pil'), { idAwal: q.get('id'), onPilih: formP, label: 'Kendaraan yang memperpanjang KP' }); }).catch(function (e) { $('#pil').innerHTML = galat(e); });
+    muatDaftar();
+  }
+
   // ================================================================== KARTU PENGAWASAN
   function kartuHtml(d, t, ukuran) {
     var k = d.kendaraan;
@@ -384,7 +497,7 @@
         if (d.ttd && !T.nama) T = d.ttd;
         $('#isiK').innerHTML = '<div class="grid" style="grid-template-columns:340px minmax(0,1fr);gap:16px;align-items:start" id="gridK"><div class="stack">' +
           '<div class="card"><div class="card-h"><h3>' + ikon('verified_user') + 'Verifikasi syarat</h3>' + (d.bolehTerbit ? '<span class="badge b-ok">LOLOS</span>' : '<span class="badge b-bad">DITOLAK</span>') + '</div><div class="card-b stack">' +
-          d.syarat.map(function (s) { return '<div class="note ' + (s.lolos ? 'ok' : 'bad') + '">' + ikon(s.lolos ? 'check_circle' : 'cancel') + '<div><b>' + esc(s.judul) + '</b><div class="small">' + esc(s.alasan) + '</div>' + (s.kunci === 'etle' && !s.lolos ? '<div class="tiny" style="margin-top:4px">Selesaikan kasus di modul ETLE (Admin ETLE) agar kartu dapat terbit.</div>' : '') + (s.kunci === 'kelengkapan' && !s.lolos ? '<a class="btn btn-outline btn-sm" style="margin-top:6px" href="#/cek?id=' + k.id + '">Periksa ulang</a>' : '') + '</div></div>'; }).join('') + '</div></div>' +
+          d.syarat.map(function (s) { return '<div class="note ' + (s.lolos ? 'ok' : 'bad') + '">' + ikon(s.lolos ? 'check_circle' : 'cancel') + '<div><b>' + esc(s.judul) + '</b><div class="small">' + esc(s.alasan) + '</div>' + (s.kunci === 'siepen' && !s.lolos ? '<div class="tiny" style="margin-top:4px">Selesaikan kasus di modul SIEPEN (Admin SIEPEN) agar kartu dapat terbit.</div>' : '') + (s.kunci === 'kelengkapan' && !s.lolos ? '<a class="btn btn-outline btn-sm" style="margin-top:6px" href="#/cek?id=' + k.id + '">Periksa ulang</a>' : '') + '</div></div>'; }).join('') + '</div></div>' +
           '<form class="card card-b stack" id="fTtd"><h3>' + ikon('draw') + 'Penandatangan</h3>' + UI.Form.bangun([{ k: 'jabatan', l: 'Jabatan', full: true, ph: 'Kepala Bidang Sarana Transportasi' }, { k: 'nama', l: 'Nama pejabat', full: true }, { k: 'nip', l: 'NIP', mono: true, full: true }], T) +
           '<div class="hint">Diingat 10 menit untuk pencetakan berikutnya.</div></form>' +
           '<div class="card card-b stack"><button class="btn btn-primary btn-block" id="cA5"' + (d.bolehTerbit ? '' : ' disabled') + '>' + ikon('print') + 'Cetak A5 lanskap</button><button class="btn btn-amber btn-block" id="cA4"' + (d.bolehTerbit ? '' : ' disabled') + '>' + ikon('print') + 'Cetak A4</button>' +
@@ -406,9 +519,9 @@
 
   // ================================================================== RIWAYAT
   function riwayat(el, args, q) {
-    el.innerHTML = Shell.judul(el, { eyebrow: 'Pemeriksaan', h: 'Riwayat Kendaraan', p: 'Gabungan pemeriksaan, sanksi, izin insidentil, pengaduan, dan kasus ETLE untuk satu kendaraan.' }) +
+    el.innerHTML = Shell.judul(el, { eyebrow: 'Pemeriksaan', h: 'Riwayat Kendaraan', p: 'Gabungan pemeriksaan, perpanjangan KP, sanksi, izin insidentil, pengaduan, dan kasus SIEPEN untuk satu kendaraan.' }) +
       '<div class="card card-b" id="pil"></div><div id="isiR" style="margin-top:16px"></div>';
-    var IK = { cek: 'fact_check', sanksi: 'gavel', insidentil: 'event_available', pengaduan: 'forum', etle: 'local_police' };
+    var IK = { cek: 'fact_check', sanksi: 'gavel', insidentil: 'event_available', pengaduan: 'forum', siepen: 'local_police', perpanjangan: 'autorenew' };
     function tampil(k) {
       $('#isiR').innerHTML = '<div class="card">' + UI.sk.baris(8) + '</div>';
       var hidup = Shell.hidup();
@@ -593,30 +706,54 @@
     return function () { if (peta) { peta.remove(); peta = null; } };
   }
 
-  // ================================================================== LAPORAN (7 jenis, siap cetak + Excel)
+  // ================================================================== LAPORAN (9 jenis, siap cetak + Excel)
+  // Perpanjangan KP Trayek harian/mingguan/bulanan (1.4.0) menggantikan rekap harian/bulanan per trayek.
+  function seninIni(hari) { var p = hari.split('-').map(Number), d = new Date(Date.UTC(p[0], p[1] - 1, p[2])), g = (d.getUTCDay() + 6) % 7; return isoUTC(d.getTime() - g * 864e5); }
   function laporan(el, args, q) {
-    var J = [['harian', 'Harian per trayek'], ['bulanan', 'Bulanan per trayek'], ['cek', 'Kelengkapan'], ['halte', 'Fasilitas halte'], ['pengaduan', 'Pengaduan'], ['insidentil', 'Izin insidentil'], ['peremajaan', 'Peremajaan']];
+    var J = [['harian', 'Perpanjangan KP Harian'], ['mingguan', 'Perpanjangan KP Mingguan'], ['bulanan', 'Perpanjangan KP Bulanan'], ['cek', 'Kelengkapan'], ['halte', 'Fasilitas halte'], ['pengaduan', 'Pengaduan'], ['insidentil', 'Izin insidentil'], ['peremajaan', 'Peremajaan']];
+    var PPJ = { harian: 1, mingguan: 1, bulanan: 1 };
     var jenis = J.some(function (j) { return j[0] === q.get('j'); }) ? q.get('j') : 'harian';
-    var hariIni = fmt.hariIni(), awalBulan = hariIni.slice(0, 8) + '01';
+    var hariIni = fmt.hariIni(), awalBulan = hariIni.slice(0, 8) + '01', senin = seninIni(hariIni);
     var PARAM = {
-      harian: [{ k: 'tanggal', l: 'Per tanggal', t: 'date', awal: hariIni }],
+      harian: [{ k: 'tanggal', l: 'Tanggal layanan', t: 'date', awal: hariIni }],
+      mingguan: [{ k: 'dari', l: 'Dari', t: 'date', awal: senin, hint: 'Bawaan: Senin–Minggu minggu ini. Boleh diubah (maks. 1 tahun).' }, { k: 'sampai', l: 'Sampai', t: 'date', awal: isoUTC(tglUTC(senin) + 6 * 864e5) }],
       bulanan: [{ k: 'bulan', l: 'Bulan', t: 'select', opsi: fmt.BLN_P.map(function (b, i) { return { v: String(i + 1), l: b }; }), awal: String(Number(hariIni.slice(5, 7))) }, { k: 'tahun', l: 'Tahun', t: 'number', awal: hariIni.slice(0, 4), min: 2015, max: 2100 }],
       pengaduan: [{ k: 'dari', l: 'Dari', t: 'date', awal: awalBulan }, { k: 'sampai', l: 'Sampai', t: 'date', awal: hariIni }],
       insidentil: [{ k: 'dari', l: 'Dari', t: 'date', awal: awalBulan }, { k: 'sampai', l: 'Sampai', t: 'date', awal: hariIni }]
     };
-    el.innerHTML = Shell.judul(el, { eyebrow: 'Laporan', h: 'Laporan & Cetak', p: 'Angka dihitung langsung dari data saat ini (bukan salinan). Laporan kelengkapan memakai aturan Ada DAN Baik yang sama dengan kartu.' }) +
+    var JABATAN = 'Kepala Bidang Sarana Transportasi';
+    // Penandatangan: mekanisme sama dengan Kartu Pengawasan (isian diingat 10 menit per pengguna, dipakai bersama kartu).
+    var T = {}; try { T = JSON.parse(sessionStorage.getItem('ttd_kartu') || '{}'); } catch (e) {}
+    el.innerHTML = Shell.judul(el, { eyebrow: 'Laporan', h: 'Laporan & Cetak', p: PPJ[jenis] ? 'Daftar kendaraan yang memperpanjang Kartu Pengawasan, dari catatan menu <a href="#/perpanjangan">Perpanjangan KP</a>. Nama pemilik, perusahaan, dan trayek memakai data saat layanan dicatat.' : 'Angka dihitung langsung dari data saat ini (bukan salinan). Laporan kelengkapan memakai aturan Ada DAN Baik yang sama dengan kartu.' }) +
       '<div class="tabs" style="margin-bottom:16px">' + J.map(function (j) { return '<a href="#/laporan?j=' + j[0] + '" class="' + (j[0] === jenis ? 'on' : '') + '">' + j[1] + '</a>'; }).join('') + '</div>' +
       '<form class="card card-b row wrap-row" id="fL" style="align-items:flex-end">' + (PARAM[jenis] ? '<div class="grow">' + UI.Form.bangun(PARAM[jenis], {}) + '</div>' : '<div class="grow small muted">Laporan ini tidak memerlukan parameter.</div>') +
       '<button class="btn btn-primary">' + ikon('table_view') + 'Tampilkan</button><button type="button" class="btn btn-outline" id="xl" disabled>' + ikon('download') + 'Excel</button><button type="button" class="btn btn-amber" id="cetakL" disabled>' + ikon('print') + 'Cetak A4</button></form>' +
+      '<details class="card card-b" id="ttdL" style="margin-top:12px"><summary style="cursor:pointer;font-weight:600">' + ikon('draw') + ' Penandatangan <span class="small muted" id="ttdRingkas"></span></summary><form id="fTtdL" style="margin-top:12px">' +
+      UI.Form.bangun([{ k: 'jabatan', l: 'Jabatan', ph: JABATAN }, { k: 'nama', l: 'Nama pejabat' }, { k: 'nip', l: 'NIP', mono: true }], T) + '<div class="hint">Diingat 10 menit untuk pencetakan berikutnya (sama dengan isian di Kartu Pengawasan). Kosong = jabatan bawaan dan titik-titik untuk nama.</div></form></details>' +
       '<div class="kertas-wrap" id="hasil" style="margin-top:16px"><div class="kosong">' + ikon('summarize') + '<h4>Pilih parameter lalu Tampilkan</h4></div></div>';
-    var terakhir = null;
+    var terakhir = null, dataAkhir = null, fT = $('#fTtdL'), hidupL = Shell.hidup();
+    function ringkasTtd() { $('#ttdRingkas').textContent = '· ' + (T.jabatan || JABATAN) + (T.nama ? ' — ' + T.nama : ' (nama belum diisi)'); }
+    if (!T.nama) App.api('simau.ttd').then(function (t) { if (t && !T.nama && hidupL()) { T = t; UI.Form.isi(fT, T); ringkasTtd(); if (dataAkhir) gambar(); } }).catch(function () {});
+    ringkasTtd();
+    fT.addEventListener('input', App.debounce(function () { T = UI.Form.data(fT); ringkasTtd(); if (dataAkhir) gambar(); }, 150));
+    function ingatTtd() { try { sessionStorage.setItem('ttd_kartu', JSON.stringify(T)); } catch (e) {} if (T.nama || T.jabatan || T.nip) App.api('simau.ttd.simpan', T).catch(function () {}); }
+    function ttdHtml() {
+      return '<div class="ttd"><div></div><div class="k">Balikpapan, ' + fmt.tglP(fmt.hariIni()) + '<br>' + esc(T.jabatan || JABATAN) + '<div class="sp"></div><b' + (T.nama ? ' style="text-decoration:underline"' : '') + '>' + esc(T.nama || '(.................................)') + '</b>' + (T.nip ? '<br>NIP. ' + esc(T.nip) : '') + '</div></div>';
+    }
     function tabel(kolom, baris, kaki) { return '<table class="tgrid"><thead><tr>' + kolom.map(function (k) { return '<th>' + esc(k) + '</th>'; }).join('') + '</tr></thead><tbody>' + (baris.length ? baris.map(function (r) { return '<tr>' + r.map(function (v) { return '<td>' + esc(v === null || v === undefined ? '' : v) + '</td>'; }).join('') + '</tr>'; }).join('') : '<tr><td colspan="' + kolom.length + '" style="text-align:center">Tidak ada data.</td></tr>') + '</tbody>' + (kaki ? '<tfoot><tr>' + kaki.map(function (v) { return '<th>' + esc(v) + '</th>'; }).join('') + '</tr></tfoot>' : '') + '</table>'; }
-    function susun(d, p) {
-      var judul, sub = '', kolom, baris, kaki = null, tambahan = '';
-      if (jenis === 'harian' || jenis === 'bulanan') {
-        judul = jenis === 'harian' ? 'LAPORAN HARIAN KENDARAAN ANGKUTAN KOTA' : 'LAPORAN BULANAN KENDARAAN ANGKUTAN KOTA';
-        sub = jenis === 'harian' ? 'Per tanggal ' + fmt.tglP(d.tanggal) : 'Bulan ' + fmt.BLN_P[d.bulan - 1] + ' ' + d.tahun + ' (keadaan per ' + fmt.tglP(d.perTanggal) + ')';
-        kolom = ['No', 'Kode', 'Trayek', 'Jumlah', 'Aktif', 'Tidak Aktif']; baris = d.baris.map(function (r, i) { return [i + 1, r.kode, r.nama, r.total, r.aktif, r.tidakAktif]; }); kaki = ['', '', 'JUMLAH', d.jumlah.total, d.jumlah.aktif, d.jumlah.tidakAktif];
+    function layanan(r) { return (r.kodeTrayek ? 'Trayek ' + r.kodeTrayek + ' — ' : '') + (r.trayek || 'Trayek'); }
+    function susun(d) {
+      var judul, sub = '', kolom, baris, kaki = null, tambahan = '', lain = [], kertas = 'a4';
+      if (PPJ[jenis]) {
+        var pakaiTgl = jenis !== 'harian'; kertas = 'a4l';
+        judul = 'LAPORAN PERPANJANGAN KP TRAYEK';
+        sub = jenis === 'harian' ? 'Tanggal ' + fmt.tglP(d.dari) : jenis === 'bulanan' ? 'Bulan ' + fmt.BLN_P[d.bulan - 1] + ' ' + d.tahun : 'Periode ' + fmt.tglP(d.dari) + ' s.d. ' + fmt.tglP(d.sampai);
+        kolom = ['No'].concat(pakaiTgl ? ['Tanggal'] : []).concat(['Jenis Layanan', 'No. Kendaraan', 'Nama Pemilik', 'Nama Perusahaan', 'Masa Berlaku KP']);
+        baris = d.baris.map(function (r, i) { return [i + 1].concat(pakaiTgl ? [fmt.tglP(r.tanggal)] : []).concat([layanan(r), r.nopol, r.pemilik || '-', r.perusahaan || '-', fmt.tglP(r.masaBaru)]); });
+        kaki = [''].concat(pakaiTgl ? [''] : []).concat(['JUMLAH', d.jumlah + ' kendaraan', '', '', '']);
+        var rk = d.rekap.map(function (x, i) { return [i + 1, x.kode || '-', x.nama, x.jumlah]; }), rkKaki = ['', '', 'JUMLAH', d.jumlah];
+        tambahan = '<h4 style="margin:14px 0 6px;font-size:13px">Rekap per trayek</h4>' + tabel(['No', 'Kode', 'Trayek', 'Jumlah'], rk, rkKaki);
+        lain = [{ nama: 'Rekap per trayek', kolom: ['No', 'Kode', 'Trayek', 'Jumlah'], baris: rk.concat([rkKaki]) }];
       } else if (jenis === 'cek') {
         judul = 'LAPORAN KELENGKAPAN KENDARAAN ANGKUTAN KOTA'; sub = 'Pemeriksaan terakhir tiap kendaraan · ambang ' + d.ambang + '% (Ada DAN Baik)';
         kolom = ['No', 'No. Checklist', 'Nomor Polisi', 'Trayek', 'Cek Terakhir', 'Jml Cek', 'Kelengkapan', 'Hasil', 'Petugas']; baris = d.baris.map(function (r, i) { return [i + 1, r.idCek || '-', r.nopol, r.trayek, r.tanggal || 'belum dicek', r.jumlah || '-', r.persen === null ? '-' : r.persen + '%', r.persen === null ? '-' : r.lolos ? 'Memenuhi' : 'Tidak memenuhi', r.petugas]; });
@@ -635,19 +772,21 @@
         judul = 'LAPORAN KENDARAAN WAJIB PEREMAJAAN'; sub = 'Usia kendaraan lebih dari ' + d.batas + ' tahun';
         kolom = ['No', 'Nomor Polisi', 'Trayek', 'Pemilik', 'Tahun', 'Usia', 'Status']; baris = d.baris.map(function (r, i) { return [i + 1, r.nopol, r.trayek, r.pemilik, r.tahun, r.usia + ' th', r.status]; });
       }
-      var html = '<div class="kertas a4">' + kopHtml(d.kop) + '<h2>' + judul + '</h2><div class="no">' + esc(sub) + '</div>' + tabel(kolom, baris, kaki) + tambahan +
-        '<div class="ttd"><div></div><div class="k">Balikpapan, ' + fmt.tglP(fmt.hariIni()) + '<br>Kepala Bidang Sarana Transportasi<div class="sp"></div><b>(.................................)</b></div></div><div class="tiny" style="margin-top:12px;color:#64748B">Dicetak dari SIMAU oleh ' + esc(me.email) + ' · ' + fmt.tglJam(new Date().toISOString()) + '</div></div>';
-      return { html: html, judul: judul, kolom: kolom, baris: baris.concat(kaki ? [kaki] : []) };
+      var html = '<div class="kertas ' + kertas + '">' + kopHtml(d.kop) + '<h2>' + judul + '</h2><div class="no">' + esc(sub) + '</div>' + tabel(kolom, baris, kaki) + tambahan +
+        ttdHtml() + '<div class="tiny" style="margin-top:12px;color:#64748B">Dicetak dari SIMAU oleh ' + esc(me.email) + ' · ' + fmt.tglJam(new Date().toISOString()) + '</div></div>';
+      return { html: html, judul: judul, kolom: kolom, baris: baris.concat(kaki ? [kaki] : []), lain: lain, lanskap: kertas === 'a4l' || jenis === 'halte' };
     }
+    function gambar() { terakhir = susun(dataAkhir); $('#hasil').innerHTML = terakhir.html; }
     $('#fL').onsubmit = function (e) {
       e.preventDefault(); var p = UI.Form.data(this);
+      if (jenis === 'mingguan' && p.dari && p.sampai && p.sampai < p.dari) { App.toast('Tanggal Sampai tidak boleh sebelum tanggal Dari.', 'warn'); return; }
       $('#hasil').innerHTML = '<div class="card">' + UI.sk.baris(10) + '</div>';
       UI.Form.muat(this.querySelector('.btn-primary'), App.api('lap.' + jenis, p)).then(function (d) {
-        terakhir = susun(d, p); $('#hasil').innerHTML = terakhir.html; $('#xl').disabled = false; $('#cetakL').disabled = false;
-      }, function (er) { $('#hasil').innerHTML = '<div class="card">' + galat(er) + '</div>'; });
+        dataAkhir = d; gambar(); $('#xl').disabled = false; $('#cetakL').disabled = false;
+      }, function (er) { dataAkhir = null; $('#hasil').innerHTML = '<div class="card">' + galat(er) + '</div>'; });
     };
-    $('#xl').onclick = function () { if (terakhir) App.Xlsx.unduh('Laporan-' + jenis + '-' + fmt.hariIni(), [{ nama: jenis, kolom: terakhir.kolom, baris: terakhir.baris }]); };
-    $('#cetakL').onclick = function () { if (terakhir) UI.Cetak.jalankan(terakhir.html, jenis === 'halte' ? 'A4 landscape' : 'A4'); };
+    $('#xl').onclick = function () { if (terakhir) App.Xlsx.unduh((PPJ[jenis] ? 'Laporan-Perpanjangan-KP-' : 'Laporan-') + jenis + '-' + fmt.hariIni(), [{ nama: PPJ[jenis] ? 'Perpanjangan KP' : jenis, kolom: terakhir.kolom, baris: terakhir.baris }].concat(terakhir.lain)); };
+    $('#cetakL').onclick = function () { if (terakhir) { ingatTtd(); UI.Cetak.jalankan(terakhir.html, terakhir.lanskap ? 'A4 landscape' : 'A4'); } };
     if (!PARAM[jenis]) $('#fL').requestSubmit ? $('#fL').requestSubmit() : $('#fL').onsubmit(new Event('submit'));
   }
 
@@ -658,7 +797,7 @@
     menu: [
       { grp: 'Ringkasan', item: [{ h: '#/dashboard', l: 'Dashboard', i: 'dashboard' }] },
       { grp: 'Data Induk', item: [{ h: '#/trayek', l: 'Trayek', i: 'route' }, { h: '#/perusahaan', l: 'Perusahaan', i: 'apartment' }, { h: '#/kendaraan', l: 'Data Kendaraan', i: 'directions_bus' }] },
-      { grp: 'Pemeriksaan', item: [{ h: '#/cek', l: 'Cek Kelengkapan', i: 'fact_check' }, { h: '#/kartu', l: 'Kartu Pengawasan', i: 'badge' }, { h: '#/riwayat', l: 'Riwayat Kendaraan', i: 'history' }] },
+      { grp: 'Pemeriksaan', item: [{ h: '#/cek', l: 'Cek Kelengkapan', i: 'fact_check' }, { h: '#/perpanjangan', l: 'Perpanjangan KP', i: 'autorenew' }, { h: '#/kartu', l: 'Kartu Pengawasan', i: 'badge' }, { h: '#/riwayat', l: 'Riwayat Kendaraan', i: 'history' }] },
       { grp: 'Penindakan', item: [{ h: '#/sanksi', l: 'Sanksi', i: 'gavel' }, { h: '#/insidentil', l: 'Izin Insidentil', i: 'event_available' }] },
       { grp: 'Fasilitas', item: [{ h: '#/halte', l: 'Fasilitas Halte', i: 'signpost' }] },
       { grp: 'Layanan', item: [{ h: '#/pengaduan', l: 'Data Pengaduan', i: 'forum', badge: 'aduan' }] },
@@ -666,13 +805,13 @@
       { grp: 'Pengaturan', item: [{ h: '#/akun', l: 'Kelola Akun', i: 'manage_accounts', peran: ADM }, { h: '#/sistem', l: 'Sistem & Keamanan', i: 'shield', peran: SA }, { h: '#/impor', l: 'Migrasi Data', i: 'sync_alt', peran: SA }] }
     ],
     rute: {
-      dashboard: dashboard, trayek: master('trayek'), perusahaan: master('perusahaan'), kendaraan: kendaraan, cek: cek, kartu: kartu, riwayat: riwayat,
+      dashboard: dashboard, trayek: master('trayek'), perusahaan: master('perusahaan'), kendaraan: kendaraan, cek: cek, perpanjangan: perpanjangan, kartu: kartu, riwayat: riwayat,
       sanksi: sanksi, insidentil: insidentil, halte: halte, laporan: laporan,
       pengaduan: function (el, a, q) { Shell.halAduan(el, a, q, { bisaSanksi: true, onJumlah: function (n) { Shell.badgeMenu('aduan', n); } }); },
       akun: Shell.halAkun, sistem: Shell.halSistem, impor: Shell.halImpor
     },
     prefetch: function () {
-      ['simau.dashboard', 'simau.cek.list', 'simau.sanksi.list', 'simau.ins.list', 'simau.halte.list', 'aduan.list'].forEach(function (a) { App.swr(a, {}, { maxAge: 30000 }).catch(function () {}); });
+      ['simau.dashboard', 'simau.cek.list', 'simau.ppj.list', 'simau.sanksi.list', 'simau.ins.list', 'simau.halte.list', 'aduan.list'].forEach(function (a) { App.swr(a, {}, { maxAge: 30000 }).catch(function () {}); });
     }
   });
   boot(function (d) { Shell.badgeMenu('aduan', d.aduanBaru); }).catch(function () {});

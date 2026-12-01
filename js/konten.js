@@ -1,6 +1,6 @@
 /**
  * konten.js — Panel Konten (Superadmin, Admin Konten): halaman profil, struktur, berita, pengumuman,
- * regulasi, kontak, logo (situs + kop surat), survei, dan pengaduan masyarakat. Superadmin juga: akun, sistem, migrasi.
+ * regulasi, kontak, logo (situs + kop dokumen), survei, dan pengaduan masyarakat. Superadmin juga: akun, sistem, migrasi.
  * Semua bacaan lewat swr (tampil instan dari simpanan lokal) + batch otomatis saat pertama dibuka.
  */
 (function () {
@@ -255,7 +255,7 @@
       { id: 'regulasi', l: 'Regulasi', ket: 'Juga kartu Regulasi di Beranda.' },
       { id: 'layanan', l: 'Layanan', ket: 'Menu Layanan beserta semua halamannya.', anak: [
         { id: 'pengaduan', l: 'Pengaduan', ket: 'Juga tombol "Buat Pengaduan" dan kartunya di Beranda.', awas: 'Warga tidak bisa mengirim pengaduan lewat website.' },
-        { id: 'cek', l: 'Cek Status', ket: 'Juga kotak Cek Cepat, tombol "Cek Status", dan kotak Lacak di Beranda.', awas: 'Warga tidak bisa melacak tiket pengaduan, memeriksa status kendaraan, atau memeriksa keaslian Surat Penindakan ETLE lewat QR-nya.' },
+        { id: 'cek', l: 'Cek Status', ket: 'Juga kotak Cek Cepat, tombol "Cek Status", dan kotak Lacak di Beranda.', awas: 'Warga tidak bisa melacak tiket pengaduan, memeriksa status kendaraan, atau memeriksa keaslian Berita Acara Penindakan SIEPEN lewat QR-nya.' },
         { id: 'survei', l: 'Survei Layanan', awas: 'Penilaian layanan dari warga berhenti masuk.' }] },
       { id: 'statistik', l: 'Statistik' },
       { id: 'pasang', l: 'Tombol "Pasang aplikasi"', ket: 'Di menu, kaki halaman, dan kartu ajakan di Beranda (HP).' },
@@ -266,7 +266,7 @@
       { id: 'beranda/lacak', l: 'Lacak Status Pengaduan', ket: 'Kotak isian kode tiket.', ikut: 'cek', ikutKet: 'Ikut tersembunyi karena Cek Status disembunyikan.' }] }
   ];
   function menuWeb(el) {
-    var hidup = Shell.hidup(), awal = [], pilih = {}, etlePublik = true;
+    var hidup = Shell.hidup(), awal = [], pilih = {}, siepenPublik = true;
     el.innerHTML = Shell.judul(el, { eyebrow: 'Tampilan situs', h: 'Menu Website', p: 'Sembunyikan atau tampilkan menu dan bagian halaman depan situs publik. Halaman yang disembunyikan juga tidak bisa dibuka lewat tautan langsung.', aksi: situs('#/') }) +
       '<div id="mw" class="stack" style="max-width:860px">' + UI.sk.baris(8) + '</div>';
     function semua() { var o = []; KATALOG_MENU.forEach(function (g) { g.baris.forEach(function (b) { if (b.id) o.push(b); (b.anak || []).forEach(function (a) { o.push(a); }); }); }); return o; }
@@ -285,7 +285,7 @@
         return '<div class="card"><div class="card-h"><h2 class="h3">' + esc(g.judul) + '</h2></div><div class="card-b" style="padding-top:0">' +
           g.baris.map(function (b) { return baris(b) + (b.anak || []).map(function (a) { return baris(a, true); }).join(''); }).join('') + '</div></div>';
       }).join('') +
-        (etlePublik ? '' : '<div class="note">' + ikon('info') + '<div>Bagian <b>Penindakan</b> dan tab <b>Surat Tilang</b> saat ini juga tertutup karena modul ETLE publik dimatikan di <b>ETLE → Pengaturan</b> (khusus Superadmin).</div></div>') +
+        (siepenPublik ? '' : '<div class="note">' + ikon('info') + '<div>Bagian <b>Penindakan</b> dan tab <b>Berita Acara</b> saat ini juga tertutup karena modul SIEPEN publik dimatikan di <b>SIEPEN → Pengaturan</b> (khusus Superadmin).</div></div>') +
         '<div class="card card-b row between wrap-row" style="gap:12px"><div class="small muted" id="mwInfo">Perubahan sampai ke perangkat pengunjung paling lambat sekitar 5 menit.</div>' +
         '<div class="row" style="gap:8px"><button type="button" class="btn btn-ghost" id="mwBatal" disabled>Batal</button><button type="button" class="btn btn-primary" id="mwSimpan" disabled>' + ikon('save') + 'Simpan</button></div></div>';
       $$('#mw [data-id]').forEach(function (c) { c.onchange = function () { if (c.checked) delete pilih[c.dataset.id]; else pilih[c.dataset.id] = 1; segarkan(); }; });
@@ -322,11 +322,11 @@
     }
     App.api('konten.menu', {}).then(function (d) {
       if (!hidup() || !$('#mw')) return;
-      awal = d.sembunyi.slice(); awal.forEach(function (x) { pilih[x] = 1; }); etlePublik = d.etlePublik; gambar();
+      awal = d.sembunyi.slice(); awal.forEach(function (x) { pilih[x] = 1; }); siepenPublik = d.siepenPublik; gambar();
     }, function (e) { if ($('#mw')) $('#mw').innerHTML = '<div class="card">' + galat(e) + '</div>'; });
   }
 
-  // ================================================================== LOGO (header situs/panel, favicon, kop surat)
+  // ================================================================== LOGO (header situs/panel, favicon, kop dokumen)
   function logo(el) {
     var hidup = Shell.hidup(), siapSimpan = { kiri: null, kanan: null };
     var BAWAAN = App.ROOT + 'icons/logo.svg';
@@ -340,11 +340,11 @@
         '<button type="button" class="btn btn-ghost" data-batal disabled>Batal</button>' +
         '<button type="button" class="btn btn-ghost" data-hapus style="color:var(--bad);margin-left:auto">' + ikon('delete') + 'Hapus</button></div></div>';
     }
-    el.innerHTML = Shell.judul(el, { eyebrow: 'Identitas', h: 'Logo', p: 'Dipakai di header situs dan panel, ikon tab browser, serta kop Kartu Pengawasan, laporan, dan Surat Penindakan ETLE. Berlaku untuk semua pengguna tanpa mengubah berkas frontend.', aksi: situs('') }) +
+    el.innerHTML = Shell.judul(el, { eyebrow: 'Identitas', h: 'Logo', p: 'Dipakai di header situs dan panel, ikon tab browser, serta kop Kartu Pengawasan, laporan, dan Berita Acara Penindakan SIEPEN. Berlaku untuk semua pengguna tanpa mengubah berkas frontend.', aksi: situs('') }) +
       '<div class="grid g2" style="gap:16px;align-items:start">' +
-      kartu('kiri', 'Logo utama', 'Kiri kop surat, header situs dan panel, ikon tab browser. Biasanya lambang Pemerintah Kota Balikpapan.') +
-      kartu('kanan', 'Logo kanan kop (opsional)', 'Sisi kanan kop surat, misalnya logo Dinas Perhubungan. Bila kosong, sisi kanan kop dibiarkan kosong.') + '</div>' +
-      '<div class="card" style="margin-top:16px"><div class="card-h"><h3>' + ikon('description') + 'Pratinjau kop</h3><span class="tiny muted">Teks kop diatur di ETLE → Pengaturan</span></div><div class="card-b"><div class="kertas a4" style="box-shadow:none;margin:0;max-width:100%;min-height:0;padding:16px" id="pratKop"></div></div></div>' +
+      kartu('kiri', 'Logo utama', 'Kiri kop dokumen, header situs dan panel, ikon tab browser. Biasanya lambang Pemerintah Kota Balikpapan.') +
+      kartu('kanan', 'Logo kanan kop (opsional)', 'Sisi kanan kop dokumen, misalnya logo Dinas Perhubungan. Bila kosong, sisi kanan kop dibiarkan kosong.') + '</div>' +
+      '<div class="card" style="margin-top:16px"><div class="card-h"><h3>' + ikon('description') + 'Pratinjau kop</h3><span class="tiny muted">Teks kop diatur di SIEPEN → Pengaturan</span></div><div class="card-b"><div class="kertas a4" style="box-shadow:none;margin:0;max-width:100%;min-height:0;padding:16px" id="pratKop"></div></div></div>' +
       '<div class="note" style="margin-top:16px">' + ikon('info') + '<div class="small">Paling baik PNG berlatar transparan; JPG, WebP, dan SVG juga diterima. Gambar diperkecil di perangkat ini (sisi terpanjang 400 px) lalu disimpan sebagai PNG. ' +
       'Perangkat lain memakai logo baru begitu membuka halaman berikutnya. Ikon aplikasi yang sudah dipasang di layar utama HP tidak ikut berubah karena berasal dari berkas <code>icons/</code>.</div></div>';
 

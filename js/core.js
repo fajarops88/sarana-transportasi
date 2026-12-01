@@ -92,7 +92,7 @@
     me: function () { var s = this.get(); return s ? s.me : null; },
     sisaMs: function () { var s = this.get(); return s ? s.exp - Date.now() : 0; },
     ke: function (role) {
-      return ({ 'Superadmin': 'simau/', 'Admin Konten': 'konten/', 'Admin Angkutan': 'simau/', 'Petugas Angkutan': 'simau/', 'Admin ETLE': 'etle/', 'Petugas Lapangan': 'etle/' })[role] || '';
+      return ({ 'Superadmin': 'simau/', 'Admin Konten': 'konten/', 'Admin Angkutan': 'simau/', 'Petugas Angkutan': 'simau/', 'Admin SIEPEN': 'siepen/', 'Petugas Lapangan': 'siepen/' })[role] || '';
     },
     habis: function (pesan) {
       this.hapus();
@@ -443,7 +443,14 @@
     if (location.protocol !== 'https:' && location.hostname !== 'localhost') return;
     // Didaftarkan setelah halaman selesai dimuat (+ waktu senggang): pemasangan SW mengunduh belasan aset cadangan,
     // jangan sampai berebut jaringan/CPU dengan tampilan pertama.
-    var daftar = function () { navigator.serviceWorker.register(path).catch(function () {}); };
+    var daftar = function () {
+      navigator.serviceWorker.register(path).catch(function () {});
+      // 1.4.0: aplikasi ETLE lama (/etle/) diganti SIEPEN (/siepen/). Lepas service worker & cache lamanya dari perangkat ini.
+      try {
+        navigator.serviceWorker.getRegistrations().then(function (rs) { rs.forEach(function (r) { if (/\/etle\/$/.test(r.scope)) r.unregister(); }); }).catch(function () {});
+        if (window.caches) caches.keys().then(function (ks) { ks.forEach(function (k) { if (k.indexOf('etle-') === 0) caches.delete(k); }); }).catch(function () {});
+      } catch (e) {}
+    };
     var nanti = function () { if (window.requestIdleCallback) requestIdleCallback(daftar, { timeout: 3000 }); else setTimeout(daftar, 1000); };
     if (document.readyState === 'complete') nanti(); else window.addEventListener('load', nanti, { once: true });
   }

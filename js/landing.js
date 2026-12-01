@@ -7,7 +7,7 @@
 (function () {
   'use strict';
   var esc = App.esc, ikon = App.ikon, fmt = App.fmt, $ = App.$, $$ = App.$$;
-  var APP = $('#app'), BOOT = null, ETLE_ON = true;
+  var APP = $('#app'), BOOT = null, SIEPEN_ON = true;
 
   // ------------------------------------------------------------------ menu yang disembunyikan admin (1.3.3)
   // Daftar efektif dari server (publik.boot → konfig.menuSembunyi). Diingat perangkat (localStorage) agar kunjungan
@@ -48,7 +48,7 @@
   var BOOT_DIMINTA = false;
   function muatBoot(cb, onErr) {
     BOOT_DIMINTA = true;
-    return App.swr('publik.boot', {}, { maxAge: 300000, onData: function (d) { BOOT = d; ETLE_ON = d.konfig.modulEtlePublik; terapMenu(d.konfig.menuSembunyi); terapBoot(d); if (cb) cb(d); } })
+    return App.swr('publik.boot', {}, { maxAge: 300000, onData: function (d) { BOOT = d; SIEPEN_ON = d.konfig.modulSiepenPublik; terapMenu(d.konfig.menuSembunyi); terapBoot(d); if (cb) cb(d); } })
       .catch(function (e) {
         var t = $('#ticker .txt'); if (t && !BOOT) t.textContent = 'Informasi belum dapat dimuat.';
         if (onErr && !BOOT) onErr(e);
@@ -84,10 +84,10 @@
       '<p>Pengaduan masyarakat, cek status kendaraan angkutan umum, dan informasi sarana transportasi dalam satu pintu.</p>' +
       '<div class="row wrap-row" style="margin-top:22px" data-m="x-hero"><a class="btn btn-amber btn-lg" href="#/pengaduan" data-m="pengaduan">' + ikon('campaign') + 'Buat Pengaduan</a><a class="btn btn-white btn-lg" href="#/cek" data-m="cek">' + ikon('fact_check') + 'Cek Status</a></div></div>' +
       '<div class="pejabat" id="pejabat"><div class="kepala"><div class="eyebrow">Sambutan</div></div><div class="row"><div class="foto">' + ikon('person') + '</div><div class="grow"><div class="sk sk-line" style="width:70%"></div><div class="sk sk-line" style="width:50%"></div></div></div><div class="sk sk-line" style="margin-top:16px"></div><div class="sk sk-line" style="width:80%"></div></div></div></section>' +
-      '<div class="wrap cekcepat" data-m="cek"><div class="card"><div class="card-b"><div class="row between wrap-row" style="margin-bottom:14px"><h2 class="h3">' + ikon('manage_search') + ' Cek Cepat</h2><div class="seg" id="ccTab"><button type="button" class="on" data-t="kendaraan">' + ikon('directions_bus') + 'Kendaraan</button>' + (ETLE_ON ? '<button type="button" data-t="surat">' + ikon('gavel') + 'Surat Tilang</button>' : '') + '</div></div><div id="ccForm"></div></div></div></div><div class="wrap" id="pasangK" data-m="pasang" style="margin-top:16px"></div>' +
+      '<div class="wrap cekcepat" data-m="cek"><div class="card"><div class="card-b"><div class="row between wrap-row" style="margin-bottom:14px"><h2 class="h3">' + ikon('manage_search') + ' Cek Cepat</h2><div class="seg" id="ccTab"><button type="button" class="on" data-t="kendaraan">' + ikon('directions_bus') + 'Kendaraan</button>' + (SIEPEN_ON ? '<button type="button" data-t="surat">' + ikon('gavel') + 'Berita Acara</button>' : '') + '</div></div><div id="ccForm"></div></div></div></div><div class="wrap" id="pasangK" data-m="pasang" style="margin-top:16px"></div>' +
       '<section class="sec" data-m="x-layanan-kartu"><div class="wrap"><div class="sec-h"><div class="eyebrow">Akses utama</div><h2>Layanan</h2></div><div class="grid g4 layanan">' +
       [['#/pengaduan', 'campaign', 'Form Pengaduan', 'Laporkan pelanggaran angkutan, pelayanan, atau fasilitas halte.', 'Buat aduan'],
-       ['#/cek', 'fact_check', 'Cek Status', 'Periksa status kendaraan, surat penindakan, atau tiket pengaduan.', 'Lacak status'],
+       ['#/cek', 'fact_check', 'Cek Status', 'Periksa status kendaraan, berita acara penindakan, atau tiket pengaduan.', 'Lacak status'],
        ['#/regulasi', 'gavel', 'Regulasi', 'Peraturan daerah dan ketentuan penyelenggaraan transportasi.', 'Unduh peraturan'],
        ['#/survei', 'reviews', 'Survei Layanan', 'Beri penilaian untuk meningkatkan mutu pelayanan.', 'Isi survei']].map(function (x) {
         return '<a class="card hover" href="' + x[0] + '" data-m="' + x[0].slice(2) + '"><span class="ic">' + ikon(x[1]) + '</span><h3>' + x[2] + '</h3><p>' + x[3] + '</p><span class="go">' + x[4] + ikon('arrow_forward') + '</span></a>';
@@ -119,8 +119,8 @@
     $$('#ccTab button').forEach(function (b) { b.classList.toggle('on', b.dataset.t === t); });
     el.innerHTML = t === 'kendaraan'
       ? '<form id="fCC"><div class="field"><label>Nomor polisi kendaraan</label><div class="inp-ico">' + ikon('directions_bus') + '<input class="inp mono" name="nopol" placeholder="KT 1234 AB" maxlength="12" required></div></div><button class="btn btn-primary btn-lg">' + ikon('search') + 'Cek Kendaraan</button></form>'
-      : '<form id="fCC"><div class="field"><label>Nomor surat</label><input class="inp mono" name="no" placeholder="1/ETL/DISHUB/XI/2026" required></div><div class="field"><label>Nomor polisi</label><input class="inp mono" name="nopol" placeholder="KT 1234 AB" maxlength="12" required></div><button class="btn btn-primary btn-lg">' + ikon('search') + 'Cek Surat</button></form>' +
-        '<div class="hint small muted" style="margin-top:8px">Nomor surat dan nomor polisi harus cocok.</div>';
+      : '<form id="fCC"><div class="field"><label>Nomor berita acara</label><input class="inp mono" name="no" placeholder="1/ETL/DISHUB/XI/2026" required></div><div class="field"><label>Nomor polisi</label><input class="inp mono" name="nopol" placeholder="KT 1234 AB" maxlength="12" required></div><button class="btn btn-primary btn-lg">' + ikon('search') + 'Cek Berita Acara</button></form>' +
+        '<div class="hint small muted" style="margin-top:8px">Nomor berita acara dan nomor polisi harus cocok.</div>';
     $('#fCC').onsubmit = function (e) {
       e.preventDefault(); var f = this;
       location.hash = t === 'kendaraan' ? '#/cek?tab=kendaraan&nopol=' + encodeURIComponent(f.nopol.value.trim()) : '#/cek?tab=surat&no=' + encodeURIComponent(f.no.value.trim()) + '&nopol=' + encodeURIComponent(f.nopol.value.trim());
@@ -142,11 +142,11 @@
       (pj && pj.foto ? '<img class="foto" src="' + esc(pj.foto) + '" alt="Foto ' + esc(pj.nama) + '" width="72" height="72" referrerpolicy="no-referrer">' : '<div class="foto">' + ikon('person') + '</div>') +
       '<div class="grow"><div class="nm">' + esc(pj ? pj.nama : d.konfig.namaDinas) + '</div><div class="jb">' + esc(pj ? pj.jabatan : '') + '</div></div></div>' +
       (d.sambutan ? '<q title="' + esc(d.sambutan.isi) + '">' + esc(d.sambutan.isi) + (d.sambutan.isi.length >= 200 ? '…' : '') + '</q>' : '');
-    // Tab "Surat Tilang" sudah digambar sejak awal (bawaan aktif) agar kotak Cek Cepat tidak bergeser; dilepas bila modul dimatikan.
+    // Tab "Berita Acara" sudah digambar sejak awal (bawaan aktif) agar kotak Cek Cepat tidak bergeser; dilepas bila modul dimatikan.
     var tbS = $('#ccTab [data-t="surat"]');
-    if (!ETLE_ON && tbS) { if (tbS.classList.contains('on')) formCekCepat('kendaraan'); tbS.remove(); }
-    else if (ETLE_ON && !tbS) {
-      $('#ccTab').insertAdjacentHTML('beforeend', '<button type="button" data-t="surat">' + ikon('gavel') + 'Surat Tilang</button>');
+    if (!SIEPEN_ON && tbS) { if (tbS.classList.contains('on')) formCekCepat('kendaraan'); tbS.remove(); }
+    else if (SIEPEN_ON && !tbS) {
+      $('#ccTab').insertAdjacentHTML('beforeend', '<button type="button" data-t="surat">' + ikon('gavel') + 'Berita Acara</button>');
       $$('#ccTab button').forEach(function (b) { b.onclick = function () { formCekCepat(b.dataset.t); }; });
     }
     var a = d.angkutan;
@@ -158,7 +158,7 @@
       var p = d.penindakan, pk = p.perKecamatan, max = Math.max.apply(null, [1].concat(Object.keys(pk).map(function (k) { return pk[k]; })));
       var urut = ['Balikpapan Barat', 'Balikpapan Utara', 'Balikpapan Timur', 'Balikpapan Tengah', 'Balikpapan Kota', 'Balikpapan Selatan'];
       $('#penindakan').innerHTML = '<div class="stack"><div class="grid g2"><div class="card stat"><div class="lbl">Pelanggaran bulan ini<span class="ico">' + ikon('report') + '</span></div><div class="val">' + fmt.angka(p.bulanIni) + '</div></div>' +
-        '<div class="card stat"><div class="lbl">Kasus selesai<span class="ico">' + ikon('task_alt') + '</span></div><div class="val">' + fmt.angka(p.selesai) + '</div><div class="ft">dari ' + fmt.angka(p.total) + ' surat terbit</div></div></div>' +
+        '<div class="card stat"><div class="lbl">Kasus selesai<span class="ico">' + ikon('task_alt') + '</span></div><div class="val">' + fmt.angka(p.selesai) + '</div><div class="ft">dari ' + fmt.angka(p.total) + ' berita acara terbit</div></div></div>' +
         '<div class="card card-b"><div class="lbl-f">Per kecamatan, tahun ' + esc(p.tahun) + '</div>' + urut.map(function (k) { return '<div class="row between small" style="padding:6px 0;border-bottom:1px solid var(--line)"><span>' + esc(k) + '</span><b class="mono">' + (pk[k] || 0) + ' kasus</b></div>'; }).join('') + '</div></div>' +
         '<div class="card card-b"><div class="row between"><h3>Sebaran per kecamatan</h3><span class="badge b-navy">' + esc(p.tahun) + '</span></div><p class="small muted" style="margin:4px 0 14px">Peta skematis, bukan batas wilayah resmi. Warna makin gelap = makin banyak kasus.</p>' +
         '<div class="kec">' + urut.map(function (k) { var w = warnaSkala(pk[k] || 0, max); return '<div style="background:' + w.bg + ';color:' + w.fg + '"><span>' + esc(k.replace('Balikpapan ', '')) + '</span><b>' + (pk[k] || 0) + '</b></div>'; }).join('') + '</div></div>';
@@ -317,13 +317,13 @@
 
   // ------------------------------------------------------------------ CEK STATUS
   function cek(args, q) {
-    var tabs = [['kendaraan', 'Kendaraan Angkutan', 'directions_bus'], ['surat', 'Surat Tilang', 'gavel'], ['tiket', 'Tiket Pengaduan', 'confirmation_number']];
+    var tabs = [['kendaraan', 'Kendaraan Angkutan', 'directions_bus'], ['surat', 'Berita Acara', 'gavel'], ['tiket', 'Tiket Pengaduan', 'confirmation_number']];
     var tab = q.get('tab') || 'kendaraan';
-    APP.innerHTML = pageH('Layanan mandiri', 'Cek Status', 'Periksa status kendaraan angkutan umum, surat penindakan ETLE Dishub, atau tiket pengaduan Anda.') +
+    APP.innerHTML = pageH('Layanan mandiri', 'Cek Status', 'Periksa status kendaraan angkutan umum, Berita Acara Penindakan SIEPEN, atau tiket pengaduan Anda.') +
       '<div class="wrap" style="padding-bottom:56px;max-width:980px"><div class="card"><div class="tabs" id="tabCek" style="padding:0 12px"></div><div class="card-b" id="formCek"></div></div><div id="hasilCek" style="margin-top:16px"></div>' +
-      '<div class="note" style="margin-top:16px">' + ikon('shield') + '<div>Pencarian dibatasi untuk melindungi data: maksimal 5 percobaan per nomor polisi setiap 15 menit. Data pribadi pelanggar tidak ditampilkan pada hasil surat penindakan.</div></div></div>';
+      '<div class="note" style="margin-top:16px">' + ikon('shield') + '<div>Pencarian dibatasi untuk melindungi data: maksimal 5 percobaan per nomor polisi setiap 15 menit. Data pribadi pelanggar tidak ditampilkan pada hasil berita acara penindakan.</div></div></div>';
     function gambarTab() {
-      var list = tabs.filter(function (t) { return t[0] !== 'surat' || ETLE_ON; });
+      var list = tabs.filter(function (t) { return t[0] !== 'surat' || SIEPEN_ON; });
       if (!list.some(function (t) { return t[0] === tab; })) tab = 'kendaraan';
       $('#tabCek').innerHTML = list.map(function (t) { return '<a href="#/cek?tab=' + t[0] + '" class="' + (t[0] === tab ? 'on' : '') + '">' + ikon(t[2]) + t[1] + '</a>'; }).join('');
     }
@@ -331,7 +331,7 @@
     if (!BOOT) muatBoot(function () { gambarTab(); });
     var F = {
       kendaraan: '<form id="fCek" class="row top wrap-row"><div class="field grow"><label>Nomor polisi kendaraan</label><div class="inp-ico">' + ikon('directions_bus') + '<input class="inp mono" name="nopol" maxlength="12" placeholder="KT 1234 AB" required value="' + esc(q.get('nopol')) + '"></div></div><button class="btn btn-primary btn-lg" style="margin-top:24px">' + ikon('verified') + 'Periksa</button></form>',
-      surat: '<form id="fCek" class="form-grid"><div class="field"><label>Nomor surat</label><input class="inp mono" name="no" required placeholder="1/ETL/DISHUB/XI/2026" value="' + esc(q.get('no')) + '"></div><div class="field"><label>Nomor polisi</label><input class="inp mono" name="nopol" maxlength="12" required placeholder="KT 1234 AB" value="' + esc(q.get('nopol')) + '"></div><div class="full"><button class="btn btn-primary btn-lg">' + ikon('verified') + 'Periksa Surat</button> <span class="small muted">Keduanya harus cocok.</span></div></form>',
+      surat: '<form id="fCek" class="form-grid"><div class="field"><label>Nomor berita acara</label><input class="inp mono" name="no" required placeholder="1/ETL/DISHUB/XI/2026" value="' + esc(q.get('no')) + '"></div><div class="field"><label>Nomor polisi</label><input class="inp mono" name="nopol" maxlength="12" required placeholder="KT 1234 AB" value="' + esc(q.get('nopol')) + '"></div><div class="full"><button class="btn btn-primary btn-lg">' + ikon('verified') + 'Periksa Berita Acara</button> <span class="small muted">Keduanya harus cocok.</span></div></form>',
       tiket: '<form id="fCek" class="row top wrap-row"><div class="field grow"><label>Kode tiket</label><div class="inp-ico">' + ikon('confirmation_number') + '<input class="inp mono" name="kode" required placeholder="TKT-XXXXXX" value="' + esc(q.get('kode')) + '"></div></div><button class="btn btn-primary btn-lg" style="margin-top:24px">' + ikon('search') + 'Lacak</button></form>'
     };
     $('#formCek').innerHTML = F[tab];
@@ -355,7 +355,7 @@
       '<div><dt>Masa berlaku kartu pengawasan</dt><dd>' + fmt.tglP(r.masaBerlaku) + (hari !== null ? '<div class="small" style="color:' + (hari < 0 ? 'var(--bad)' : 'var(--ok-tx)') + '">' + (hari < 0 ? 'Lewat ' + (-hari) + ' hari' : 'Berlaku ' + hari + ' hari lagi') + '</div>' : '') + '</dd></div></dl></div></div>';
   }
   function hasilSurat(r) {
-    return '<div class="card hasil-cek"><div class="card-b head"><div class="grow"><div class="small muted up">Surat penindakan ETLE Dishub</div><b class="mono" style="font-size:18px">' + esc(r.nomorSurat) + '</b></div>' + App.badge(r.status) + '</div>' +
+    return '<div class="card hasil-cek"><div class="card-b head"><div class="grow"><div class="small muted up">Berita Acara Penindakan SIEPEN</div><b class="mono" style="font-size:18px">' + esc(r.nomorSurat) + '</b></div>' + App.badge(r.status) + '</div>' +
       '<div class="card-b" style="padding-top:0"><dl class="dl"><div><dt>Jenis pelanggaran</dt><dd>' + esc(r.jenis || r.pasal || '-') + (r.pasal && !/^(ps\.?|pasal)\s*\S/i.test(r.jenis || '') && String(r.jenis || '').toLowerCase().replace(/[^a-z0-9]/g, '').indexOf(String(r.pasal).toLowerCase().replace(/[^a-z0-9]/g, '')) !== 0 ? '<div class="small muted mono">' + esc(r.pasal) + '</div>' : '') + '</dd></div><div><dt>Tanggal terbit</dt><dd>' + fmt.tglP(r.tanggal) + '</dd></div>' +
       '<div><dt>Lokasi (jalan)</dt><dd>' + esc(r.jalan || '-') + '</dd></div><div><dt>Sanksi yang dikenakan</dt><dd>' + (r.sanksi.length ? r.sanksi.map(function (s) { return '<span class="badge b-warn" style="margin:2px">' + esc(s) + '</span>'; }).join('') : '-') + '</dd></div></dl>' +
       '<div class="note" style="margin-top:12px">' + ikon('info') + '<div>' + esc(r.keterangan) + '<div class="small muted">Data pribadi tidak ditampilkan.</div></div></div></div></div>';
@@ -391,13 +391,13 @@
   function statistik() {
     APP.innerHTML = pageH('Transparansi', 'Statistik Layanan', 'Ringkasan pengaduan, hasil survei, dan penindakan dalam bentuk agregat.') + '<div class="wrap stack-lg" style="padding-bottom:56px" id="st"><div class="grid g4">' + UI.sk.kartu(4) + '</div><div class="grid g2"><div class="card">' + UI.sk.baris(8) + '</div><div class="card">' + UI.sk.baris(8) + '</div></div></div>';
     App.swr('publik.statistik', {}, { maxAge: 300000, onData: function (d) {
-      var p = d.pengaduan, s = d.survei, e = d.etle, bl = d.bulan.map(fmt.bulan);
+      var p = d.pengaduan, s = d.survei, e = d.siepen, bl = d.bulan.map(fmt.bulan);
       $('#st').innerHTML = '<div class="grid g4">' + [['Total pengaduan', p.total, 'forum'], ['Pengaduan selesai', p.perStatus.Selesai || 0, 'task_alt'], ['Indeks survei (1–5)', s.rata ? s.rata.toFixed(2) : '—', 'star'], ['Responden survei', s.responden, 'groups']].map(function (x) {
         return '<div class="card stat"><div class="lbl">' + x[0] + '<span class="ico">' + ikon(x[2]) + '</span></div><div class="val">' + (typeof x[1] === 'number' ? fmt.angka(x[1]) : x[1]) + '</div></div>';
       }).join('') + '</div>' +
         '<div class="grid g2"><div class="card"><div class="card-h"><h2 class="h3">Pengaduan per bulan</h2></div><div class="card-b" id="c1"></div></div><div class="card"><div class="card-h"><h2 class="h3">Status pengaduan</h2></div><div class="card-b" id="c2"></div><div class="card-b" style="padding-top:0" id="c3"></div></div></div>' +
         '<div class="grid g2"><div class="card"><div class="card-h"><h2 class="h3">Hasil survei per unsur</h2><span class="small muted">rata-rata 1–5</span></div><div class="card-b" id="c4"></div></div><div class="card"><div class="card-h"><h2 class="h3">Sebaran nilai survei</h2></div><div class="card-b" id="c5"></div></div></div>' +
-        (e ? '<div class="grid g2"><div class="card"><div class="card-h"><h2 class="h3">Penindakan per bulan</h2><span class="small muted">surat terbit</span></div><div class="card-b" id="c6"></div></div><div class="card"><div class="card-h"><h2 class="h3">Penindakan per kecamatan ' + esc(e.tahun) + '</h2></div><div class="card-b" id="c7"></div></div></div>' : '') +
+        (e ? '<div class="grid g2"><div class="card"><div class="card-h"><h2 class="h3">Penindakan per bulan</h2><span class="small muted">berita acara terbit</span></div><div class="card-b" id="c6"></div></div><div class="card"><div class="card-h"><h2 class="h3">Penindakan per kecamatan ' + esc(e.tahun) + '</h2></div><div class="card-b" id="c7"></div></div></div>' : '') +
         '<p class="small muted">Sumber: data Sistem Digital Bidang Sarana Transportasi, diperbarui otomatis.</p>';
       UI.Chart.batang($('#c1'), { label: bl, seri: [{ nama: 'Pengaduan', data: d.bulan.map(function (b) { return p.perBulan[b] || 0; }) }] });
       UI.Chart.donat($('#c2'), { satuan: 'aduan', item: [{ l: 'Diterima', n: p.perStatus.Diterima || 0, warna: '#2563EB' }, { l: 'Diproses', n: p.perStatus.Diproses || 0, warna: '#F2A900' }, { l: 'Selesai', n: p.perStatus.Selesai || 0, warna: '#16A34A' }] });
@@ -405,7 +405,7 @@
       UI.Chart.batangH($('#c4'), { item: s.perPertanyaan.map(function (x) { return { l: x.teks + ' (' + (x.rata || 0).toFixed(2) + ')', n: x.rata, warna: '#F2A900' }; }) });
       UI.Chart.batang($('#c5'), { label: ['1', '2', '3', '4', '5'], seri: [{ nama: 'Jumlah nilai', data: s.distribusi, warna: '#F2A900' }] });
       if (e) {
-        UI.Chart.garis($('#c6'), { label: bl, seri: [{ nama: 'Surat', data: d.bulan.map(function (b) { return e.perBulan[b] || 0; }) }] });
+        UI.Chart.garis($('#c6'), { label: bl, seri: [{ nama: 'Berita acara', data: d.bulan.map(function (b) { return e.perBulan[b] || 0; }) }] });
         UI.Chart.batangH($('#c7'), { item: Object.keys(e.perKecamatan).map(function (k) { return { l: k, n: e.perKecamatan[k] }; }) });
       }
     } }).catch(function (er) { $('#st').innerHTML = gagal(er); });

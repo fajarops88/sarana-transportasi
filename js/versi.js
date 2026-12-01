@@ -1,6 +1,15 @@
-/* Versi aplikasi — WAJIB sama dengan sw.js (simau & etle), backend/Config.gs APP.versi, dan CHANGELOG.md */
-window.APP_VERSI = '1.3.5';
+/* Versi aplikasi — WAJIB sama dengan sw.js (situs, simau, siepen, konten), backend/Config.gs APP.versi, dan CHANGELOG.md */
+window.APP_VERSI = '1.4.0';
 window.RIWAYAT_VERSI = [
+  { v: '1.4.0', tgl: '2026-12-01', isi: [
+    '[SIMAU] Menu baru Perpanjangan KP: catat tanggal layanan + Mati Uji; masa berlaku kendaraan ikut diperbarui',
+    '[SIMAU] Perpanjangan ditolak bila ada sanksi pemblokir, kasus SIEPEN terbuka, atau kelengkapan < 50%',
+    '[SIMAU] Laporan Perpanjangan KP Trayek harian, mingguan, bulanan (daftar kendaraan + rekap 7 trayek) menggantikan rekap harian/bulanan',
+    '[SIMAU] Penandatangan laporan (jabatan, nama, NIP) bisa diisi di halaman Laporan',
+    '[SIEPEN] ETLE Dishub berganti nama menjadi SIEPEN — Sistem Informasi Elektronik Pengawasan dan Pengendalian; alamat baru /siepen/',
+    '[SIEPEN] Surat Penindakan menjadi Berita Acara Penindakan; nomor baru {seq}/SIEPEN/DISHUB/…, nomor urut melanjutkan',
+    '[Sistem] Peran Admin ETLE menjadi Admin SIEPEN; data lama dipindah otomatis oleh setupAppEnvironment (cadangan dibuat dulu)'
+  ] },
   { v: '1.3.5', tgl: '2026-11-22', isi: [
     '[Panel Konten] Regulasi: batas unggah PDF naik dari 8 MB menjadi 30 MB',
     '[Panel Konten] Unggah PDF di atas 5 MB diberi waktu tunggu 5 menit dan pemberitahuan sedang mengunggah',
