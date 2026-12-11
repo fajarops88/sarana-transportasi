@@ -1,6 +1,12 @@
 /* Versi aplikasi — WAJIB sama dengan sw.js (situs, simau, siepen, konten), backend/Config.gs APP.versi, dan CHANGELOG.md */
-window.APP_VERSI = '1.4.0';
+window.APP_VERSI = '1.4.1';
 window.RIWAYAT_VERSI = [
+  { v: '1.4.1', tgl: '2026-12-11', isi: [
+    '[SIEPEN] Pengaturan → Data contoh: tombol Isi dan Hapus data contoh (Superadmin dan Admin SIEPEN), pola seperti SI-PANTAU ANGGARAN',
+    '[SIEPEN] Isi contoh: 14 kasus (draf, terbit, tindak lanjut, selesai, dibatalkan), 7 tindak lanjut, 4 jenis pelanggaran contoh, peta di 6 kecamatan',
+    '[SIEPEN] Kasus contoh bertanda "Contoh"; nomor CTH-… tidak memakai nomor urut resmi; statistik situs publik tidak menghitungnya',
+    '[SIEPEN] Hapus hanya baris contoh (termasuk tindak lanjut dan foto tambahan pada kasus contoh); data asli dan Log Aktivitas tidak disentuh'
+  ] },
   { v: '1.4.0', tgl: '2026-12-01', isi: [
     '[SIMAU] Menu baru Perpanjangan KP: catat tanggal layanan + Mati Uji; masa berlaku kendaraan ikut diperbarui',
     '[SIMAU] Perpanjangan ditolak bila ada sanksi pemblokir, kasus SIEPEN terbuka, atau kelengkapan < 50%',

@@ -3,7 +3,7 @@
  *  - Petugas Lapangan (atau ?m=1): tampilan HP — Beranda, Catat 3 langkah (draf tersimpan di perangkat,
  *    foto diunggah di latar), Pratinjau → Terbitkan, Berita Acara A4, Kasus saya, Akun.
  *  - Admin SIEPEN / Superadmin: panel desktop — Dashboard, Semua Kasus, Detail (tindak lanjut, koreksi, batal),
- *    Peta sebaran, Rekap, Master jenis pelanggaran, Pengaturan, Log, Kelola Akun.
+ *    Peta sebaran, Rekap, Master jenis pelanggaran, Pengaturan (+ Data contoh, 1.4.1), Log, Kelola Akun.
  * Prinsip: nopol diketik petugas (tanpa cek database), setelah terbit hanya Admin SIEPEN yang dapat
  * mengoreksi/membatalkan dengan alasan; nomor berita acara tidak pernah dipakai ulang.
  */
@@ -34,6 +34,8 @@
   function boot(cb) { return App.swr('siepen.boot', {}, { maxAge: 600000, onData: function (d) { B = d; if (cb) cb(d); } }); }
   function jenisById(id) { return B ? B.jenis.filter(function (j) { return j.id === id; })[0] : null; }
   function galat(e) { return '<div class="card-b"><div class="note bad">' + ikon('error') + '<div>' + esc(e.message || e) + '</div></div></div>'; }
+  /** 1.4.1: tanda kasus data contoh (Pengaturan → Data contoh). */
+  function tandaContoh(k) { return k && k.contoh ? ' <span class="badge b-purple" title="Data contoh: dihapus lewat Pengaturan → Data contoh">Contoh</span>' : ''; }
   function nn(s) { return String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
   function kop(k) {
     var L = App.Logo.kiri() || App.ROOT + 'icons/logo.svg', R = App.Logo.kanan();
@@ -173,7 +175,7 @@
       } }).catch(function (e) { if ($('#baru')) $('#baru').innerHTML = galat(e); });
     }
     function itemKasus(k) {
-      return '<a class="kasus-i" href="#/kasus/' + encodeURIComponent(k.id) + '"><div class="meta">' + App.badge(k.status) + '<span>' + fmt.tglJam(k.terbit || k.waktu) + '</span></div><h4><span class="mono">' + esc(k.nopol) + '</span> · ' + esc(k.jenis || '(jenis belum dipilih)') + '</h4>' +
+      return '<a class="kasus-i" href="#/kasus/' + encodeURIComponent(k.id) + '"><div class="meta">' + App.badge(k.status) + tandaContoh(k) + '<span>' + fmt.tglJam(k.terbit || k.waktu) + '</span></div><h4><span class="mono">' + esc(k.nopol) + '</span> · ' + esc(k.jenis || '(jenis belum dipilih)') + '</h4>' +
         '<div class="small muted">' + esc(k.lokasi || '-') + (k.nomor ? ' · <span class="mono">' + esc(k.nomor) + '</span>' : '') + '</div>' +
         (ADMIN_HP || (k.status === 'Draft' && k.aktif) ? '<div class="tiny muted">' + (ADMIN_HP ? esc(k.petugas) : '') + (ADMIN_HP && k.status === 'Draft' && k.aktif ? ' · ' : '') + (k.status === 'Draft' && k.aktif ? '<span' + (umurDraf(k) >= UMUR_BAWAAN ? ' style="color:var(--bad-tx);font-weight:600"' : '') + '>diubah ' + teksUmur(umurDraf(k)) + '</span>' : '') + '</div>' : '') + '</a>';
     }
@@ -374,7 +376,7 @@
       MB.innerHTML = UI.sk.baris(10);
       App.swr('siepen.detail', { id: id }, { maxAge: 30000, onData: function (x) {
         if (location.hash.indexOf('#/kasus/') !== 0) return;
-        MB.innerHTML = '<a href="#/kasus" class="small">' + ikon('arrow_back') + (ADMIN_HP ? ' Semua kasus' : ' Kasus saya') + '</a><div class="card card-b stack"><div class="row between">' + App.badge(x.status) + '<span class="small muted">' + fmt.tglJam(x.terbit || x.waktu) + '</span></div><div class="row"><span class="plate">' + esc(x.nopol) + '</span><b>' + esc(x.jenisKendaraan || '') + '</b></div>' +
+        MB.innerHTML = '<a href="#/kasus" class="small">' + ikon('arrow_back') + (ADMIN_HP ? ' Semua kasus' : ' Kasus saya') + '</a><div class="card card-b stack"><div class="row between"><span>' + App.badge(x.status) + tandaContoh(x) + '</span><span class="small muted">' + fmt.tglJam(x.terbit || x.waktu) + '</span></div><div class="row"><span class="plate">' + esc(x.nopol) + '</span><b>' + esc(x.jenisKendaraan || '') + '</b></div>' +
           (x.nomor ? '<div class="mono">' + esc(x.nomor) + '</div>' : '') + '<dl class="dl"><div><dt>Pelanggaran</dt><dd>' + (function (p) { return (p.pasal ? '<b>' + esc(p.pasal) + '</b> ' : '') + esc(p.jenis || '-'); })(pelanggaran(x.pasal, x.jenis)) + '</dd></div><div><dt>Lokasi</dt><dd>' + esc(x.lokasi || '-') + '</dd></div><div><dt>Sanksi</dt><dd>' + esc(x.sanksi.join(', ') || '-') + '</dd></div>' + (x.alasanBatal ? '<div><dt>Alasan batal</dt><dd>' + esc(x.alasanBatal) + '</dd></div>' : '') + '</dl></div>' +
           (x.tindak.length ? '<div class="card card-b"><h3>Tindak lanjut</h3><div class="tl" style="margin-top:10px">' + x.tindak.map(function (t) { return '<div class="tl-i on"><span class="dot">' + ikon('check') + '</span><b>' + esc(t.jenis) + '</b> <span class="small muted">' + fmt.tgl(t.tanggal) + '</span><div class="small">' + esc(t.catatan || '') + '</div></div>'; }).join('') + '</div></div>' : '') +
           '<div class="row wrap-row">' + (x.status === 'Draft' ? '<button class="btn btn-amber grow" id="lanjutDraf">' + ikon('edit') + 'Lanjutkan draf</button><button class="btn btn-outline" id="hapusDraf" style="color:var(--bad)">' + ikon('delete') + 'Hapus draf</button>' : '<a class="btn btn-primary grow" href="#/surat/' + encodeURIComponent(x.id) + '">' + ikon('description') + 'Lihat / cetak berita acara</a>') + '</div>';
@@ -492,7 +494,7 @@
           kolom: [{ k: '', l: '', cls: 'kol-pilih', w: '40px', sort: false, f: function (r) { return r.status === 'Draft' ? '<input type="checkbox" data-pilih="' + esc(r.id) + '"' + (pilih[r.id] ? ' checked' : '') + ' aria-label="Pilih draf ' + esc(r.nopol) + '">' : ''; } },
             { k: 'waktu', l: 'Waktu', f: function (r) { return fmt.tglJam(r.terbit || r.waktu) + (r.status === 'Draft' && r.aktif ? '<div class="tiny' + (umurDraf(r) >= UMUR_BAWAAN ? '" style="color:var(--bad-tx);font-weight:600' : ' muted') + '">diubah ' + teksUmur(umurDraf(r)) + '</div>' : ''); }, nilaiUrut: function (r) { return r.terbit || r.waktu; } }, { k: 'nomor', l: 'Nomor berita acara', cls: 'mono small' },
             { k: 'nopol', l: 'Nopol', f: function (r) { return App.plat(r.nopol); }, cariNilai: function (r) { return r.nopol + ' ' + nn(r.nopol); } }, { k: 'jenis', l: 'Pelanggaran', f: function (r) { var p = pelanggaran(r.pasal, r.jenis); return p.pasal ? '<b class="small">' + esc(p.pasal) + '</b><div class="tiny muted">' + esc(p.jenis) + '</div>' : '<span class="small">' + esc(p.jenis) + '</span>'; } },
-            { k: 'lokasi', l: 'Lokasi', f: function (r) { return '<span class="small">' + esc(r.lokasi || '') + '</span><div class="tiny muted">' + esc(r.wilayah || '') + '</div>'; } }, { k: 'petugas', l: 'Petugas', cls: 'small' }, { k: 'status', l: 'Status', f: function (r) { return App.badge(r.status); } }],
+            { k: 'lokasi', l: 'Lokasi', f: function (r) { return '<span class="small">' + esc(r.lokasi || '') + '</span><div class="tiny muted">' + esc(r.wilayah || '') + '</div>'; } }, { k: 'petugas', l: 'Petugas', cls: 'small' }, { k: 'status', l: 'Status', f: function (r) { return App.badge(r.status) + tandaContoh(r); } }],
           onRow: function (r) { location.hash = '#/kasus?id=' + encodeURIComponent(r.id); }, kosong: { ikon: 'assignment', judul: 'Belum ada kasus' },
           onRender: function (dd) {
             tampil = dd; lamaAktif = tbl ? (+tbl.st.filter.lama || 0) : 0;   // tbl belum ada saat render pertama (saringan dari URL dipasang sesudahnya)
@@ -524,7 +526,7 @@
       return App.swr('siepen.detail', { id: id }, { maxAge: 20000, fresh: fresh, onData: function (x) {
         if (!hidup()) return;
         var terbuka = x.status === 'Terbit' || x.status === 'Tindak Lanjut', bisaKoreksi = x.status !== 'Draft' && x.status !== 'Dibatalkan';
-        $('#dk').innerHTML = '<div class="ph"><div><div class="eyebrow">Kasus ' + esc(x.id) + '</div><h1 class="mono">' + esc(x.nomor || '(draf)') + '</h1><p>' + App.badge(x.status) + ' ' + App.plat(x.nopol) + ' · ' + (function (p) { return esc((p.pasal ? p.pasal + ' ' : '') + p.jenis); })(pelanggaran(x.pasal, x.jenis)) + '</p></div><div class="aksi">' +
+        $('#dk').innerHTML = '<div class="ph"><div><div class="eyebrow">Kasus ' + esc(x.id) + '</div><h1 class="mono">' + esc(x.nomor || '(draf)') + '</h1><p>' + App.badge(x.status) + tandaContoh(x) + ' ' + App.plat(x.nopol) + ' · ' + (function (p) { return esc((p.pasal ? p.pasal + ' ' : '') + p.jenis); })(pelanggaran(x.pasal, x.jenis)) + '</p></div><div class="aksi">' +
           (bisaKoreksi ? '<button class="btn btn-outline" id="koreksi">' + ikon('edit') + 'Koreksi</button><button class="btn btn-danger" id="batal">' + ikon('block') + 'Batalkan</button>' : '') + (x.status !== 'Draft' ? '<button class="btn btn-primary" id="surat">' + ikon('print') + 'Berita Acara</button>' : '<button class="btn btn-danger" id="hapusDrafA">' + ikon('delete') + 'Hapus draf</button>') + '</div></div>' +
           (x.status === 'Draft' ? '<div class="note ' + (umurDraf(x) >= UMUR_BAWAAN ? 'warn' : '') + '" style="margin-bottom:16px">' + ikon(umurDraf(x) >= UMUR_BAWAAN ? 'hourglass_disabled' : 'edit_note') + '<div>Draf belum terbit, milik <b>' + esc(x.petugas) + '</b>. Terakhir diubah <b>' + teksUmur(umurDraf(x)) + '</b>' + (x.aktif ? ' (' + fmt.tglJam(x.aktif) + ')' : '') + '. Petugas melanjutkannya dari HP; bila tidak akan diterbitkan, hapus draf ini.</div></div>' : '') +
           (terbuka ? '<div class="note crit" style="margin-bottom:16px">' + ikon('lock') + '<div>Kasus ini <b>menahan penerbitan Kartu Pengawasan SIMAU</b> untuk nopol ' + esc(x.nopol) + (x.kendaraanSimau ? ' (terdaftar di SIMAU)' : ' (tidak terdaftar di SIMAU)') + ' sampai berstatus Selesai atau Dibatalkan.</div></div>' : '') +
@@ -693,6 +695,7 @@
         '<div class="card"><div class="card-h"><h3>' + ikon('public') + 'Situs publik</h3></div><div class="card-b">' + UI.Form.bangun([{ k: 'modul_siepen_publik', l: 'Tampilkan tab "Berita Acara" di Cek Status situs publik', t: 'switch', hint: sa ? '' : 'Hanya Superadmin yang dapat mengubah.', atr: sa ? '' : ' disabled' }], s.kop) + '</div></div>' +
         '<div class="card"><div class="card-h"><h3>' + ikon('notifications_off') + 'Notifikasi WhatsApp</h3><span class="badge b-slate">Terkunci</span></div><div class="card-b"><div class="note">' + ikon('lock') + '<div class="small">Notifikasi ke pelanggar belum boleh diaktifkan sampai ada ketetapan Bagian Hukum (PRD R3). Modul pengiriman belum dipasang di versi 1.0.0.</div></div></div></div>' +
         '<div class="row" style="justify-content:flex-end"><button class="btn btn-primary">' + ikon('save') + 'Simpan pengaturan</button></div></form>' +
+        '<div id="cth" style="max-width:900px;margin-top:24px"><div class="card">' + UI.sk.baris(4) + '</div></div>' +
         (sa ? '<div class="card" style="max-width:900px;margin-top:24px;border-color:var(--bad)"><div class="card-h"><h3 style="color:var(--bad-tx)">' + ikon('delete_forever') + 'Reset data uji</h3></div><div class="card-b stack"><p class="small">Menghapus semua kasus dan tindak lanjut SIEPEN (dipakai setelah masa uji coba). Master, pengaturan, dan nomor urut berita acara tetap — nomor tidak akan dipakai ulang.</p><div><button class="btn btn-danger" id="reset">Reset data uji SIEPEN</button></div></div></div>' : '');
       $('#fSet').onsubmit = function (e) {
         e.preventDefault(); var d = UI.Form.ambil(this);
@@ -700,12 +703,60 @@
         if (sa) set.kop.modul_siepen_publik = d.modul_siepen_publik;
         UI.Form.muat(this.querySelector('.btn-primary'), App.api('siepen.pengaturan.simpan', { set: set })).then(function () { App.toast('Pengaturan tersimpan.', 'ok'); App.swr('siepen.pengaturan', {}, { fresh: true }).catch(function () {}); }, function (er) { App.toast(er.message, 'bad'); });
       };
+      kartuContoh($('#cth'), hidup);
       if ($('#reset')) $('#reset').onclick = function () {
         UI.Modal.konfirm('Hapus <b>semua</b> kasus SIEPEN uji coba? Tindakan ini tidak dapat dibatalkan.', { judul: 'Reset data uji', ok: 'Hapus data uji', bahaya: true, ketik: 'HAPUS DATA UJI' }).then(function (ok) {
           if (ok) App.api('siepen.reset', { konfirmasi: 'HAPUS DATA UJI' }).then(function (r) { App.toast(r.dihapus + ' baris dihapus.', 'ok'); }, function (er) { App.toast(er.message, 'bad'); });
         });
       };
     } }).catch(function (e) { if (hidup()) $('#fS').innerHTML = '<div class="card">' + galat(e) + '</div>'; });
+  }
+
+  // ------------------------------------------------------------------ DATA CONTOH (1.4.1, pola SI-PANTAU ANGGARAN)
+  // Hanya baris bertanda contoh yang ditambah dan dihapus server. Data asli, pengaturan, dan Log Aktivitas tidak disentuh.
+  function kartuContoh(wadah, hidup) {
+    if (!wadah) return;
+    var LABEL = { Draft: 'Draf', Terbit: 'Terbit', 'Tindak Lanjut': 'Status Tindak Lanjut', Selesai: 'Selesai', Dibatalkan: 'Dibatalkan' };
+    function perStatus(p) { return Object.keys(LABEL).map(function (s) { return '<div><dt>' + LABEL[s] + '</dt><dd>' + (p[s] || 0) + '</dd></div>'; }).join(''); }
+    function jumlah(p) { var n = 0; Object.keys(p).forEach(function (s) { n += p[s] || 0; }); return n; }
+    function render(s) {
+      if (!hidup() || !document.body.contains(wadah)) return;
+      var isi;
+      if (!s.aktif) {
+        var r = s.rencana;
+        isi = '<p class="small" style="margin:0">Mengisi contoh agar semua menu SIEPEN bisa dicoba: draf (berbagai umur), berita acara terbit, tindak lanjut, selesai, dibatalkan, kasus siap dikoreksi, nopol berulang, peta di 6 kecamatan, dan 4 jenis pelanggaran contoh.</p>' +
+          '<div><div class="lbl-f">Yang akan ditambahkan: ' + r.kasus + ' kasus contoh</div><dl class="dl">' + perStatus(r.perStatus) +
+          '<div><dt>Catatan tindak lanjut</dt><dd>' + r.tindak + '</dd></div><div><dt>Jenis pelanggaran contoh</dt><dd>' + r.jenis + '</dd></div></dl></div>' +
+          '<div class="note">' + ikon('label') + '<div class="small">Semua bertanda: nopol <b class="mono">CTH …</b>, nomor <b class="mono">CTH-…</b>, keterangan <b>CONTOH:</b>, petugas <span class="mono">petugas.contoh@contoh.test</span>. Nomor urut berita acara resmi tidak terpakai. Statistik situs publik tidak menghitung data contoh. Data asli dan pengaturan tidak disentuh.</div></div>' +
+          '<div><button class="btn btn-primary" id="cthIsi">' + ikon('add_circle') + 'Isi data contoh</button></div>';
+      } else {
+        isi = '<div class="note warn">' + ikon('warning') + '<div class="small"><b>Hapus data contoh sebelum dipakai resmi.</b> Kasus contoh tampil di dashboard, daftar kasus, peta, rekap, dan ekspor Excel bersama data asli (bertanda <span class="badge b-purple">Contoh</span>). Petugas Lapangan tidak melihatnya karena bukan kasus miliknya.</div></div>' +
+          '<div><div class="lbl-f">Kasus contoh saat ini: ' + jumlah(s.perStatus) + '</div><dl class="dl">' + perStatus(s.perStatus) +
+          '<div><dt>Catatan tindak lanjut' + (s.tindakTambahan ? ' (+ tambahan Anda)' : '') + '</dt><dd>' + s.tindak + (s.tindakTambahan ? ' + ' + s.tindakTambahan : '') + '</dd></div>' +
+          '<div><dt>Jenis pelanggaran contoh</dt><dd>' + s.jenis + '</dd></div><div><dt>Foto diunggah ke kasus contoh</dt><dd>' + s.foto + '</dd></div>' +
+          '<div><dt>Diisi</dt><dd class="small">' + esc(s.oleh || '-') + '<br>' + (s.waktu ? fmt.tglJam(s.waktu) : '') + '</dd></div></dl></div>' +
+          '<div class="row wrap-row"><a class="btn btn-outline btn-sm" href="#/kasus">' + ikon('assignment') + 'Lihat kasus</a><a class="btn btn-outline btn-sm" href="#/dashboard">' + ikon('dashboard') + 'Dashboard</a>' +
+          '<button class="btn btn-danger" id="cthHapus">' + ikon('delete') + 'Hapus data contoh</button></div>';
+      }
+      wadah.innerHTML = '<div class="card"><div class="card-h"><h3>' + ikon('science') + 'Data contoh</h3>' + (s.aktif ? '<span class="badge b-warn">Data contoh aktif</span>' : '<span class="badge b-slate">Tidak aktif</span>') + '</div><div class="card-b stack">' + isi + '</div></div>';
+      var bIsi = $('#cthIsi', wadah), bHapus = $('#cthHapus', wadah);
+      if (bIsi) bIsi.onclick = function () {
+        UI.Modal.konfirm('Tambahkan <b>' + s.rencana.kasus + ' kasus contoh</b>, ' + s.rencana.tindak + ' tindak lanjut, dan ' + s.rencana.jenis + ' jenis pelanggaran contoh?<div class="small" style="margin-top:8px">Data contoh bisa dihapus bersih kapan saja dari halaman ini. Tercatat di Log Aktivitas.</div>', { judul: 'Isi data contoh', ok: 'Isi data contoh' }).then(function (ok) {
+          if (!ok) return;
+          UI.Form.muat(bIsi, App.api('siepen.contoh.simpan', {})).then(function (st) { segarkan(); App.toast('Data contoh ditambahkan.', 'ok'); render(st); }, function (e) { App.toast(e.message, 'bad'); muat(); });
+        });
+      };
+      if (bHapus) bHapus.onclick = function () {
+        UI.Modal.konfirm('Hapus <b>semua data contoh</b>?<ul class="small" style="margin:8px 0 0 18px;padding:0"><li>Yang dihapus: kasus, tindak lanjut, dan jenis pelanggaran contoh, termasuk tindak lanjut dan foto yang Anda tambahkan pada kasus contoh.</li><li>Kasus asli, pengaturan, nomor urut, dan Log Aktivitas tidak disentuh.</li><li>Jenis contoh yang terlanjur dipakai kasus asli tidak dihapus, hanya dinonaktifkan.</li></ul>', { judul: 'Hapus data contoh', ok: 'Hapus data contoh', bahaya: true }).then(function (ok) {
+          if (!ok) return;
+          UI.Form.muat(bHapus, App.api('siepen.contoh.hapus', {})).then(function (h) { segarkan(); App.toast(h.tersisa && h.tersisa.length ? 'Data contoh dihapus. Jenis contoh yang dipakai kasus asli dinonaktifkan: ' + h.tersisa.join('; ') : 'Data contoh dihapus.', h.tersisa && h.tersisa.length ? 'warn' : 'ok'); render(h.status); }, function (e) { App.toast(e.message, 'bad'); muat(); });
+        });
+      };
+    }
+    /** Buang simpanan lokal SIEPEN agar semua menu memuat ulang dari server; jenis pelanggaran di form ikut diperbarui. */
+    function segarkan() { App.Simpan.hapus('siepen.'); App.swr('siepen.boot', {}, { fresh: true }).then(function (x) { B = x; }, function () {}); }
+    function muat() { App.api('siepen.contoh.status', {}).then(render, function (e) { if (hidup()) wadah.innerHTML = '<div class="card">' + galat(e) + '</div>'; }); }
+    muat();
   }
 
   function log(el, args, q) {
